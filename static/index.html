@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Paytm DukaanKavach — AI Moment-of-Need Merchant Insurance</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23002e6e'/><text x='50%25' y='56%25' dominant-baseline='middle' text-anchor='middle' fill='%2300baf2' font-family='sans-serif' font-weight='800' font-size='16'>DK</text></svg>" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <span class="paytm-pay">Pay</span><span class="paytm-tm">tm</span>
+          </div>
+          <div class="brand-copy">
+            <h1>DukaanKavach <span class="badge-beta">AI Core</span></h1>
+            <p>Theme 4 · Insurance from Afterthought to Default · PIBPL Prototype</p>
+          </div>
+        </div>
+
+        <div class="controls-bar">
+          <label class="control-group">
+            <span>Merchant</span>
+            <select id="merchantSelect" aria-label="Select merchant scenario"></select>
+          </label>
+          <label class="control-group">
+            <span>Voice Language</span>
+            <select id="languageSelect" aria-label="Select vernacular language">
+              <option value="kn">Kannada (kn)</option>
+              <option value="hi">Hindi / Hinglish (hi)</option>
+              <option value="ta">Tamil (ta)</option>
+              <option value="te">Telugu (te)</option>
+              <option value="mr">Marathi (mr)</option>
+              <option value="en">English (en)</option>
+            </select>
+          </label>
+          <div class="view-tabs" role="tablist" aria-label="Workspace view">
+            <button class="view-tab active" data-view="demo" role="tab" aria-selected="true">Live AI Product</button>
+            <button class="view-tab" data-view="casestudy" role="tab" aria-selected="false">Case Study &amp; Pilot</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- LIVE AI PRODUCT VIEW -->
+      <section id="view-demo" class="demo-grid">
+        <!-- LEFT: PAYTM FOR BUSINESS MOBILE APP -->
+        <aside class="phone-column">
+          <div class="phone-frame">
+            <div class="phone-notch">
+              <span class="notch-pill"></span>
+              <span class="phone-time">Paytm for Business</span>
+              <span id="aiStatusDot" class="status-dot" title="AI Engine Status">Checking...</span>
+            </div>
+
+            <div class="merchant-banner">
+              <div class="merchant-top">
+                <div>
+                  <h2 id="mName">Sri Balaji Kirana &amp; Provisions</h2>
+                  <p id="mMeta" class="m-meta">Bellandur, Bengaluru · SB-BLR-88412</p>
+                </div>
+                <span id="policyBadge" class="policy-badge unprotected">Unprotected</span>
+              </div>
+              <div class="settlement-strip">
+                <div>
+                  <span class="strip-label">Consented Avg UPI</span>
+                  <strong id="mDailyUpi">₹14,800/day</strong>
+                </div>
+                <div>
+                  <span class="strip-label">Active Days (30d)</span>
+                  <strong id="mActiveDays">29 / 30</strong>
+                </div>
+                <div>
+                  <span class="strip-label">Cover Mode</span>
+                  <strong id="mCoverMode">Sachet Micro</strong>
+                </div>
+              </div>
+            </div>
+
+            <nav class="phone-tabs" role="tablist">
+              <button class="phone-tab active" data-ptab="moments">1. Moment Feed</button>
+              <button class="phone-tab" data-ptab="underwrite">2. 30s AI Cover</button>
+              <button class="phone-tab" data-ptab="claims">3. Instant Claim</button>
+            </nav>
+
+            <!-- TAB 1: MOMENT OF NEED FEED -->
+            <div id="ptab-moments" class="phone-panel active">
+              <div class="panel-intro">
+                <strong>Moment-of-Need Triggers</strong>
+                <p>No cold calls. Protection surfaces only when cashflow restock surges or hyperlocal weather risk spikes.</p>
+              </div>
+              <div id="eventsList" class="events-list"></div>
+              <div id="momentResultCard" class="nudge-card hidden"></div>
+            </div>
+
+            <!-- TAB 2: 30S AI SHOP UNDERWRITING -->
+            <div id="ptab-underwrite" class="phone-panel">
+              <div class="dpdp-box">
+                <label class="dpdp-toggle">
+                  <input type="checkbox" id="dpdpConsent" checked />
+                  <span>
+                    <strong>DPDP Act Consent:</strong> Allow Paytm Insurance Broking (PIBPL) to inspect my shop photo &amp; UPI settlement band for this quote only.
+                  </span>
+                </label>
+                <span class="dpdp-hint">Uncheck to verify hard regulatory block (HTTP 403)</span>
+              </div>
+
+              <div class="upload-box">
+                <div class="preview-wrap">
+                  <img id="shopPreviewImg" src="/static/assets/samples/kirana_shop.jpg" alt="Merchant shop preview" />
+                  <span class="preview-tag" id="shopPhotoTag">Sample Shop Preset</span>
+                </div>
+                <div class="upload-actions">
+                  <label class="btn-secondary btn-sm file-btn">
+                    Upload Real Photo
+                    <input type="file" id="shopImageInput" accept="image/*" hidden />
+                  </label>
+                  <button type="button" id="resetSampleShopBtn" class="btn-ghost btn-sm">Use Preset</button>
+                </div>
+              </div>
+
+              <div class="field-group">
+                <div class="field-header">
+                  <label for="merchantNote">Merchant Voice / Note (Optional)</label>
+                  <button type="button" id="recordUnderwriteBtn" class="mic-btn" title="Record voice note">
+                    <span class="mic-dot"></span> Speak
+                  </button>
+                </div>
+                <textarea
+                  id="merchantNote"
+                  rows="2"
+                  placeholder="e.g. Yesterday I restocked ₹68,000 rice and oil; 2 helpers work at the counter."
+                ></textarea>
+              </div>
+
+              <button type="button" id="runUnderwriteBtn" class="btn-primary btn-full">
+                Analyze Shop &amp; Generate AI Quote
+              </button>
+
+              <div id="underwriteError" class="alert-error hidden"></div>
+              <div id="quoteCard" class="quote-card hidden"></div>
+            </div>
+
+            <!-- TAB 3: INSTANT CLAIM COPILOT -->
+            <div id="ptab-claims" class="phone-panel">
+              <div class="panel-intro">
+                <strong>Vernacular AI Claim Triage</strong>
+                <p>Upload damage photo + speak in your language. AI verifies damage vs weather/grid logs and prepares an insurer TPA packet.</p>
+              </div>
+
+              <div class="upload-box">
+                <div class="preview-wrap">
+                  <img id="claimPreviewImg" src="/static/assets/samples/kirana_water_damage.jpg" alt="Shop damage photo" />
+                  <span class="preview-tag" id="claimPhotoTag">Sample Damage Preset</span>
+                </div>
+                <div class="upload-actions">
+                  <label class="btn-secondary btn-sm file-btn">
+                    Upload Damage Photo
+                    <input type="file" id="claimImageInput" accept="image/*" hidden />
+                  </label>
+                  <button type="button" id="resetSampleClaimBtn" class="btn-ghost btn-sm">Use Preset</button>
+                </div>
+              </div>
+
+              <div class="field-group">
+                <div class="field-header">
+                  <label for="claimNote">Describe What Happened</label>
+                  <button type="button" id="recordClaimBtn" class="mic-btn" title="Record claim voice statement">
+                    <span class="mic-dot"></span> Speak
+                  </button>
+                </div>
+                <textarea id="claimNote" rows="3"></textarea>
+              </div>
+
+              <button type="button" id="runClaimBtn" class="btn-primary btn-full">
+                Verify Damage &amp; Fast-Track Claim
+              </button>
+
+              <div id="claimError" class="alert-error hidden"></div>
+              <div id="claimResultCard" class="quote-card hidden"></div>
+            </div>
+          </div>
+        </aside>
+
+        <!-- RIGHT: SOUNDBOX + LIVE AI & REGULATORY TELEMETRY -->
+        <section class="telemetry-column">
+          <!-- SOUNDBOX SIMULATOR -->
+          <div class="card soundbox-card">
+            <div class="soundbox-left">
+              <div class="soundbox-device" id="soundboxDevice">
+                <div class="sb-top-ring"></div>
+                <div class="sb-face">
+                  <div class="sb-logo">Paytm</div>
+                  <div class="sb-speaker-grid"></div>
+                  <div class="sb-wave" id="sbWave">
+                    <span></span><span></span><span></span><span></span><span></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="soundbox-right">
+              <div class="card-head-row">
+                <div>
+                  <span class="eyebrow">Vernacular Hardware Channel</span>
+                  <h3>Paytm Soundbox Voice Output</h3>
+                </div>
+                <button type="button" id="playSoundboxBtn" class="btn-cyan btn-sm">
+                  Play Voice
+                </button>
+              </div>
+              <p id="soundboxScript" class="soundbox-script">
+                Trigger an AI Moment, Quote, or Claim on the left to hear Paytm DukaanKavach explain protection in the merchant's language.
+              </p>
+              <div class="soundbox-meta">
+                <span id="sbLangPill" class="chip">Language: Kannada</span>
+                <span id="sbAudioStatus" class="chip muted">Audio idle</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- LIVE AI UNDERWRITING / CLAIMS TELEMETRY -->
+          <div class="card telemetry-card">
+            <div class="card-head-row">
+              <div>
+                <span class="eyebrow">Live Multimodal Inference</span>
+                <h3 id="telemetryTitle">AI Risk, Asset &amp; Hazard Breakdown</h3>
+              </div>
+              <span id="modelPill" class="chip mono">Ready · Mistral Vision</span>
+            </div>
+
+            <div id="telemetryEmpty" class="empty-state">
+              <div class="empty-grid">
+                <div class="empty-step">
+                  <span class="step-num">01</span>
+                  <strong>Run Moment Trigger</strong>
+                  <p>See AI decide whether a ₹68.5k restock surge or IMD rain alert warrants a 2-tap nudge.</p>
+                </div>
+                <div class="empty-step">
+                  <span class="step-num">02</span>
+                  <strong>Analyze Shop Photo</strong>
+                  <p>Live vision detects inventory stock value, exposed wiring, or flood hazards without a 40-field form.</p>
+                </div>
+                <div class="empty-step">
+                  <span class="step-num">03</span>
+                  <strong>Verify &amp; Triage Claim</strong>
+                  <p>Upload damage photo + vernacular note to generate an insurer TPA fast-track decision.</p>
+                </div>
+              </div>
+            </div>
+
+            <div id="telemetryContent" class="hidden"></div>
+          </div>
+
+          <!-- REGULATORY & DPDP AUDIT LEDGER -->
+          <div class="card compliance-card">
+            <div class="card-head-row">
+              <div>
+                <span class="eyebrow">Regulatory &amp; Privacy Guardrails</span>
+                <h3>IRDAI Partner Route &amp; DPDP Act Audit Log</h3>
+              </div>
+              <span class="chip success">IRDAI + DPDP Compliant</span>
+            </div>
+            <div id="complianceGrid" class="compliance-grid">
+              <div class="comp-item">
+                <span>Distribution Entity</span>
+                <strong>Paytm Insurance Broking Pvt. Ltd. (PIBPL)</strong>
+              </div>
+              <div class="comp-item">
+                <span>Underwriting Carriers</span>
+                <strong>Go Digit · ICICI Lombard · Bajaj Allianz</strong>
+              </div>
+              <div class="comp-item">
+                <span>Premium Collection Rail</span>
+                <strong>Daily UPI Settlement Micro-Deduction (Active Days Only)</strong>
+              </div>
+              <div class="comp-item">
+                <span>DPDP PII Scrubbing</span>
+                <strong id="dpdpAuditValue">Awaiting inference — phone, Aadhaar, PAN, VPA stripped pre-LLM</strong>
+              </div>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <!-- CASE STUDY & PITCH DECK VIEW -->
+      <section id="view-casestudy" class="casestudy-grid hidden">
+        <div class="card span-2 hero-case">
+          <span class="eyebrow">Paytm Build for India AI Hackathon · Bengaluru · Dec 20, 2026</span>
+          <h2>Paytm DukaanKavach: Turning Merchant Insurance from an Afterthought into a Daily Settlement Default</h2>
+          <p class="lead">
+            12M+ Indian kiranas, pharmacies, and micro-retailers carry ₹1L–₹10L+ in shop stock with near-zero protection. DukaanKavach replaces 40-field English insurance forms and lump-sum annual premiums with <strong>30-second multimodal AI underwriting</strong>, <strong>moment-of-need triggers</strong>, and <strong>₹9–₹29/day active-trading-day micro-deductions</strong>.
+          </p>
+          <div class="kpi-row">
+            <div class="kpi-box">
+              <span>AI Core Test</span>
+              <strong>Remove Vision + Voice AI → Reverts to 40-field form &amp; 0% SMB adoption</strong>
+            </div>
+            <div class="kpi-box">
+              <span>12–24M Capture Target</span>
+              <strong>2%–3% of active Soundbox/QR base (~250k policies · ₹90–₹150 Cr GWP)</strong>
+            </div>
+            <div class="kpi-box">
+              <span>45-Day Pilot Prove/Kill</span>
+              <strong>≥ 8% Quote-to-Bind &amp; ≥ 70% Day-30 Retention across 5,000 merchants</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <span class="eyebrow">01 · Customer &amp; Evidence</span>
+          <h3>Why Merchant Coverage Is Broken Today</h3>
+          <ul class="clean-list">
+            <li><strong>Valuation Friction:</strong> Small shopkeepers cannot itemize inventory SKUs or rebuild values on standard SME forms.</li>
+            <li><strong>Cashflow Mismatch:</strong> ₹3,500–₹6,000 annual lump sums compete directly with next-day wholesale restock capital.</li>
+            <li><strong>Claims Distrust:</strong> English-only documentation and 2–4 week surveyor delays make merchants rely on informal borrowing instead.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <span class="eyebrow">02 · Paytm's Unfair Right to Win</span>
+          <h3>Why PhonePe, GPay, or Insurtechs Can't Copy Easily</h3>
+          <ul class="clean-list">
+            <li><strong>Soundbox Counter Presence:</strong> Physical speaker delivers zero-literacy-barrier vernacular nudges &amp; claim confirmations.</li>
+            <li><strong>Daily Settlement Rail:</strong> Consented UPI cashflows allow dynamic restock detection AND frictionless ₹9–₹29 active-day micro-deductions.</li>
+            <li><strong>Zero-CAC Distribution:</strong> Surfaces natively inside Paytm for Business where merchants already reconcile settlements daily.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <span class="eyebrow">03 · Regulatory &amp; Partner Route</span>
+          <h3>Compliant Within Existing Licences</h3>
+          <ul class="clean-list">
+            <li><strong>Distribution:</strong> Routed exclusively via <strong>Paytm Insurance Broking Pvt. Ltd. (PIBPL)</strong> under IRDAI broking/corporate-agent norms.</li>
+            <li><strong>Risk Underwriting:</strong> Backed by licensed GI carriers (Go Digit, ICICI Lombard, Bajaj Allianz) using filed SME Shopkeeper + Group Personal Accident + Parametric Weather wordings.</li>
+            <li><strong>DPDP Act 2023:</strong> Explicit purpose-bound opt-in before reading settlement bands or analyzing shop photos; PII masked prior to AI inference.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <span class="eyebrow">04 · Business Case &amp; Unit Economics</span>
+          <h3>Sustainable Sachet Economics</h3>
+          <ul class="clean-list">
+            <li><strong>Average Ticket:</strong> ₹14/active day (~26 days/mo) = ₹364/mo (~₹4,368/yr GWP per merchant).</li>
+            <li><strong>Brokerage Revenue:</strong> ~15%–17.5% IRDAI-permissible broking commission (~₹650–₹760/merchant/yr) + near-zero CAC inside Paytm for Business.</li>
+            <li><strong>Loss-Ratio Control:</strong> Visual hazard nudges (e.g., elevate floor stock before IMD rain alert) + weather-corroborated claims reduce moral hazard.</li>
+          </ul>
+        </div>
+
+        <div class="card span-2">
+          <span class="eyebrow">05 · 45-Day Pilot Plan &amp; Risk Mitigation</span>
+          <div class="pilot-table-wrap">
+            <table class="pilot-table">
+              <thead>
+                <tr>
+                  <th>Dimension</th>
+                  <th>Pilot Design (Days 1–45)</th>
+                  <th>Kill / Scale Threshold</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Cohort</strong></td>
+                  <td>5,000 active Soundbox merchants in Bengaluru (monsoon/flood zones) &amp; Mysuru/Hubballi</td>
+                  <td>Trigger only on ≥2.5x restock payout or IMD weather alert</td>
+                </tr>
+                <tr>
+                  <td><strong>Primary Prove/Kill Metric</strong></td>
+                  <td>Quote-to-Bind conversion + Day-30 Active Micro-Deduction Retention</td>
+                  <td><strong>Prove:</strong> ≥8% bind, ≥70% D30 retention · <strong>Kill:</strong> &lt;3% bind or &gt;45% churn</td>
+                </tr>
+                <tr>
+                  <td><strong>Key Risks &amp; Guardrails</strong></td>
+                  <td>Fake/stock photo spoofing; over-triggering alert fatigue; IRDAI wording approval</td>
+                  <td>EXIF/live-camera check + max 2 nudges/month cap + pre-filed SME package base policy</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script src="/static/app.js"></script>
+  </body>
+</html>
