@@ -212,7 +212,7 @@ async def run_shop_underwriting(
         '  "soundbox_vernacular_pitch": string (short, warm 2-sentence voice announcement in the requested language explaining daily cost & cover),\n'
         '  "remove_ai_test_proof": string (1 sentence explaining what this vision+context step replaced vs a 40-field form)\n'
         "}\n"
-        "Be realistic and grounded in what is actually visible in the photo. Never invent objects not present."
+        "Be realistic and grounded in what is actually visible in the photo. Never invent objects not present. Write all fields in clear English EXCEPT soundbox_vernacular_pitch, and never include markdown formatting like ** or *."
     )
 
     user_text = (
@@ -361,7 +361,7 @@ async def translate_soundbox_text(text: str, target_language: str) -> dict[str, 
     system_prompt = (
         "You are Paytm Soundbox's Vernacular Voice Localization Engine.\n"
         "Rewrite the given merchant insurance Soundbox announcement accurately into the requested target language.\n"
-        "Preserve exact INR amounts, days, and call-to-action meaning. Keep it warm, crisp, and 1-2 sentences.\n"
+        "Preserve exact INR amounts, days, and call-to-action meaning. Keep it warm, crisp, plain text only (no markdown ** or *), and 1-2 sentences.\n"
         "Return strict JSON with exact keys:\n"
         '{\n  "translated_script": string,\n  "romanized_pronunciation": string\n}'
     )
@@ -372,6 +372,9 @@ async def translate_soundbox_text(text: str, target_language: str) -> dict[str, 
         temperature=0.15,
         max_tokens=300,
     )
+    for k in ("translated_script", "romanized_pronunciation"):
+        if isinstance(parsed.get(k), str):
+            parsed[k] = parsed[k].replace("**", "").replace("*", "").strip()
     return {"translation": parsed, "inference_meta": meta}
 
 

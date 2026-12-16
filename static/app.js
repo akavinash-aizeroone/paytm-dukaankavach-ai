@@ -133,13 +133,21 @@ function renderEvents(scenario) {
   });
 }
 
+function showInlineError(elementId, message) {
+  const box = qs(elementId);
+  if (!box) return;
+  box.textContent = message;
+  box.classList.remove("hidden");
+}
+
 async function runMomentTrigger(eventIdx, btn) {
   const s = state.currentScenario;
   const ev = s.recent_events[eventIdx];
   const lang = qs("languageSelect").value;
   const origText = btn.textContent;
+  qs("momentError").classList.add("hidden");
   btn.disabled = true;
-  btn.textContent = "Evaluating AI Trigger...";
+  btn.textContent = "Evaluating Trigger…";
 
   try {
     const res = await fetch("/api/moment-trigger", {
@@ -180,7 +188,7 @@ async function runMomentTrigger(eventIdx, btn) {
     updateSoundbox(t.soundbox_nudge_script, lang);
     renderMomentTelemetry(t, ev, data.inference_meta);
   } catch (err) {
-    alert(err.message);
+    showInlineError("momentError", err.message);
   } finally {
     btn.disabled = false;
     btn.textContent = origText;
@@ -196,7 +204,7 @@ async function runUnderwriting() {
 
   errBox.classList.add("hidden");
   btn.disabled = true;
-  btn.textContent = "AI Inspecting Shop & Stock...";
+  btn.textContent = "Inspecting Shop Photo…";
 
   const primaryEvent = s.recent_events[0] || {};
   const fd = new FormData();
@@ -228,7 +236,7 @@ async function runUnderwriting() {
     errBox.classList.remove("hidden");
   } finally {
     btn.disabled = false;
-    btn.textContent = "Analyze Shop & Generate AI Quote";
+    btn.textContent = "Analyze Shop & Generate Quote";
   }
 }
 
@@ -274,7 +282,7 @@ async function bindActivePolicy() {
   const q = state.activeQuote.regulated_quote;
   const btn = qs("bindPolicyBtn");
   btn.disabled = true;
-  btn.textContent = "Issuing Policy via PIBPL...";
+  btn.textContent = "Issuing Sandbox Policy…";
 
   try {
     const res = await fetch("/api/bind-policy", {
@@ -302,7 +310,7 @@ async function bindActivePolicy() {
     box.textContent = `Policy ${policy.policy_number} ACTIVE! Daily deduction: ${inr(policy.daily_micro_deduction_inr)}/active day.`;
     btn.textContent = "Policy Active";
   } catch (err) {
-    alert(err.message);
+    showInlineError("underwriteError", err.message);
     btn.disabled = false;
     btn.textContent = "Activate Cover via Daily Settlement (1-Tap Bind)";
   }
@@ -323,7 +331,7 @@ async function runClaimAssessment() {
 
   errBox.classList.add("hidden");
   btn.disabled = true;
-  btn.textContent = "AI Verifying Damage & IMD Logs...";
+  btn.textContent = "Verifying Damage & Weather…";
 
   const primaryEvent = s.recent_events[0] || {};
   const fd = new FormData();
@@ -351,7 +359,7 @@ async function runClaimAssessment() {
     errBox.classList.remove("hidden");
   } finally {
     btn.disabled = false;
-    btn.textContent = "Verify Damage & Fast-Track Claim";
+    btn.textContent = "Verify Damage & Run Triage";
   }
 }
 
@@ -393,7 +401,7 @@ function renderMomentTelemetry(trigger, event, meta) {
         <strong>${inr(trigger.sachet_addon_inr_per_day)} / day</strong>
       </div>
     </div>
-    <div class="sub-panel">
+    <div class="sub-section" style="padding-top:10px;border-top:1px solid var(--border);">
       <h4>Event Signal Evaluated</h4>
       <p style="margin:0;font-size:13px;color:var(--text-soft)"><strong>${event.title}:</strong> ${trigger.trigger_reason}</p>
     </div>
@@ -426,7 +434,7 @@ function renderUnderwriteTelemetry(data) {
     </div>
 
     <div class="detail-split">
-      <div class="sub-panel">
+      <div class="sub-section">
         <h4>Vision-Detected Shop Assets</h4>
         <div class="tag-list">
           ${(a.visible_assets || []).map((x) => `<span class="asset-tag">${x}</span>`).join("")}
@@ -437,7 +445,7 @@ function renderUnderwriteTelemetry(data) {
         </div>
       </div>
 
-      <div class="sub-panel">
+      <div class="sub-section">
         <h4>Detected Hazards &amp; Loss-Prevention Tips</h4>
         ${(a.detected_hazards || [])
           .map(
@@ -486,13 +494,13 @@ function renderClaimTelemetry(data) {
     </div>
 
     <div class="detail-split">
-      <div class="sub-panel">
+      <div class="sub-section">
         <h4>Visual Damage Findings</h4>
         <ul class="clean-list" style="margin-top:0;">
           ${(c.visual_findings || []).map((f) => `<li>${f}</li>`).join("")}
         </ul>
       </div>
-      <div class="sub-panel">
+      <div class="sub-section">
         <h4>Fraud &amp; Consistency Checks</h4>
         ${(c.fraud_and_consistency_checks || [])
           .map(
@@ -533,7 +541,7 @@ async function handleLanguageChange(newLang) {
   }
 
   const status = qs("sbAudioStatus");
-  status.textContent = `Translating script to ${LANG_LABELS[newLang] || newLang}...`;
+  status.textContent = `Translating script to ${LANG_LABELS[newLang] || newLang}…`;
   try {
     const res = await fetch("/api/translate-soundbox", {
       method: "POST",
@@ -627,7 +635,10 @@ async function toggleRecording(targetTextareaId, btn) {
   }
 
   if (!navigator.mediaDevices?.getUserMedia) {
-    alert("Microphone capture is not supported in this browser.");
+    showInlineError(
+      targetTextareaId === "claimNote" ? "claimError" : "underwriteError",
+      "Microphone capture is not supported in this browser."
+    );
     return;
   }
 
@@ -648,7 +659,7 @@ async function toggleRecording(targetTextareaId, btn) {
       fd.append("audio", blob, "voice.webm");
       const box = qs(targetTextareaId);
       const prev = box.value;
-      box.value = "Transcribing vernacular voice via Voxtral...";
+      box.value = "Transcribing voice note…";
       try {
         const res = await fetch("/api/transcribe", { method: "POST", body: fd });
         const data = await res.json();
@@ -656,7 +667,10 @@ async function toggleRecording(targetTextareaId, btn) {
         box.value = data.transcript || prev;
       } catch (err) {
         box.value = prev;
-        alert(err.message);
+        showInlineError(
+          targetTextareaId === "claimNote" ? "claimError" : "underwriteError",
+          err.message
+        );
       }
     };
 
@@ -664,7 +678,10 @@ async function toggleRecording(targetTextareaId, btn) {
     btn.classList.add("recording");
     btn.innerHTML = '<span class="mic-dot"></span> Stop';
   } catch (err) {
-    alert("Microphone permission needed: " + err.message);
+    showInlineError(
+      targetTextareaId === "claimNote" ? "claimError" : "underwriteError",
+      "Microphone permission needed: " + err.message
+    );
   }
 }
 
