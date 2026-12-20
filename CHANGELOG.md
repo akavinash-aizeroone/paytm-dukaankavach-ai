@@ -1,5 +1,14 @@
 # Changelog — Paytm KoshGuard
 
+## v4.1.0 — 2026-12-20
+- **End-to-End Atomic Lifecycle Engine (`orchestrator.py`):**
+  - Connects multi-angle inventory, 2025 Open-Meteo ERA5 rainfall logs, 85% underinsurance floor check, active-day daily auto-deduction ledger (`₹0` on slow/closed days), monitoring discounts, Neo4j/SQLite history, 2-hop fraud-ring checks, and plain-English written decision certificates.
+  - Added `POST /api/lifecycle/run` and `GET /api/lifecycle/certificate/{merchant_id}` (rejects live camera without face blur with `HTTP 400`).
+  - Added 1-click **Run Full Shop Journey** button inside the UI displaying all 6 plain-English steps, sample 7-day auto-deduct ledger, claim math, and written certificate.
+  - Added `test_atomic_lifecycle_and_certificate_endpoints` (19/19 offline tests passing, 9/9 evals passing).
+- **Dedicated Zero-Jargon Plain-English Pack (`simple-pack/` & `../koshguard-simple-pack/`):**
+  - Self-contained Paytm-branded bundle with **0 banned jargon terms** verified by automated scan: visual hub (`index.html`), exact 1-page A4 summary PDF, exact 7-slide deck PDF, interactive visual guide with live 85% Rule Calculator (`03_HOW_IT_WORKS_VISUAL.html`), 10-question cheat sheet, and clearly labeled facts/estimates table.
+
 ## v4.0.0 — 2026-12-20
 - **Self-Explaining Platform & Live 9/9 Eval Scoreboard:**
   - Added `GET /api/evals` (live structured execution of all 9 eval tracks with plain-English explanations) and `GET /api/data-sources` (ERA5 2025 monsoon data, IRDAI *Bharat Sookshma* rules, NPCI UPI FY26, One97 Q4 FY26 `1.51 Cr` devices).

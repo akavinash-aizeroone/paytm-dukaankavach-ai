@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>How Paytm KoshGuard Works — Visual Guide</title>
+    <link rel="icon" type="image/svg+xml" href="./assets/paytm_standalone.svg" />
+    <style>
+      :root {
+        --navy: #002970;
+        --cyan: #00baf2;
+        --bg: #f4f7fb;
+        --white: #ffffff;
+        --text: #10203a;
+        --muted: #4b5d7a;
+        --line: #d6e0ee;
+        --green: #047857;
+        --green-bg: #ecfdf5;
+        --red: #b91c1c;
+        --red-bg: #fef2f2;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.55;
+      }
+      .topbar {
+        background: var(--white);
+        border-bottom: 1px solid var(--line);
+        padding: 14px 24px;
+      }
+      .topbar-inner {
+        max-width: 1080px;
+        margin: 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .brand img { height: 26px; width: auto; display: block; }
+      .brand-sep { width: 1px; height: 22px; background: var(--line); }
+      .brand-title { font-weight: 800; color: var(--navy); font-size: 16px; }
+      .back-link {
+        color: var(--navy);
+        text-decoration: none;
+        font-weight: 700;
+        font-size: 13px;
+        border: 1px solid var(--line);
+        padding: 7px 14px;
+        border-radius: 8px;
+        background: var(--bg);
+      }
+      .wrap { max-width: 1080px; margin: 0 auto; padding: 28px 24px 56px; }
+      .hero {
+        background: var(--navy);
+        color: var(--white);
+        border-radius: 12px;
+        padding: 32px;
+        margin-bottom: 24px;
+      }
+      .hero h1 { margin: 0 0 10px; font-size: 30px; line-height: 1.2; }
+      .hero p { margin: 0; font-size: 16px; color: #dbeafe; max-width: 720px; }
+      .section-title {
+        font-size: 20px;
+        color: var(--navy);
+        margin: 28px 0 12px;
+      }
+      .timeline {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 14px;
+      }
+      .step-card {
+        background: var(--white);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 18px;
+      }
+      .step-tag {
+        display: inline-block;
+        background: #e6f7fd;
+        color: var(--navy);
+        font-weight: 800;
+        font-size: 12px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        margin-bottom: 10px;
+      }
+      .step-card h3 { margin: 0 0 6px; font-size: 16px; color: var(--navy); }
+      .step-card p { margin: 0 0 8px; font-size: 14px; color: var(--muted); }
+      .why-line { font-size: 13px; color: var(--green); font-weight: 600; }
+      .panel {
+        background: var(--white);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 24px;
+        margin-top: 16px;
+      }
+      .compare-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+      }
+      .compare-box {
+        border-radius: 10px;
+        padding: 18px;
+        border: 1px solid var(--line);
+      }
+      .compare-box.old { background: var(--red-bg); border-color: #fecaca; }
+      .compare-box.new { background: var(--green-bg); border-color: #a7f3d0; }
+      .compare-box h3 { margin: 0 0 8px; font-size: 16px; }
+      .compare-box.old h3 { color: var(--red); }
+      .compare-box.new h3 { color: var(--green); }
+      .compare-box ul { margin: 0; padding-left: 18px; font-size: 14px; }
+      .compare-box li { margin-bottom: 6px; }
+      .calc-grid {
+        display: grid;
+        grid-template-columns: 1.05fr 0.95fr;
+        gap: 20px;
+        align-items: start;
+      }
+      .input-row { margin-bottom: 14px; }
+      .input-row label {
+        display: flex;
+        justify-content: space-between;
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--navy);
+        margin-bottom: 6px;
+      }
+      .input-row input[type="range"] { width: 100%; accent-color: var(--navy); }
+      .presets { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+      .preset-btn {
+        border: 1px solid var(--line);
+        background: var(--bg);
+        color: var(--navy);
+        font-weight: 700;
+        font-size: 13px;
+        padding: 8px 12px;
+        border-radius: 8px;
+        cursor: pointer;
+      }
+      .preset-btn:hover { background: #e6f7fd; border-color: var(--cyan); }
+      .result-card {
+        border-radius: 10px;
+        padding: 18px;
+        border: 1px solid var(--line);
+        background: var(--bg);
+      }
+      .status-pill {
+        display: inline-block;
+        padding: 5px 12px;
+        border-radius: 999px;
+        font-size: 13px;
+        font-weight: 800;
+        margin-bottom: 10px;
+      }
+      .status-pill.safe { background: var(--green-bg); color: var(--green); }
+      .status-pill.cut { background: var(--red-bg); color: var(--red); }
+      .result-line {
+        display: flex;
+        justify-content: space-between;
+        padding: 7px 0;
+        border-bottom: 1px solid var(--line);
+        font-size: 14px;
+      }
+      .result-line:last-child { border-bottom: none; }
+      .meter {
+        height: 12px;
+        border-radius: 999px;
+        background: #dbe4f0;
+        position: relative;
+        overflow: hidden;
+        margin: 12px 0 6px;
+      }
+      .meter-fill { height: 100%; background: var(--green); transition: width 0.2s ease; }
+      .meter-mark {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 85%;
+        width: 3px;
+        background: var(--navy);
+      }
+      .meter-note { font-size: 12px; color: var(--muted); }
+      .ledger-grid {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 8px;
+        margin-top: 12px;
+      }
+      .day-box {
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 10px 8px;
+        text-align: center;
+        background: var(--white);
+      }
+      .day-box.free { background: var(--bg); }
+      .day-box .d-lbl { font-size: 12px; color: var(--muted); font-weight: 700; }
+      .day-box .d-sales { font-size: 12px; color: var(--text); margin: 4px 0; }
+      .day-box .d-fee { font-size: 15px; font-weight: 800; color: var(--navy); }
+      .day-box.free .d-fee { color: var(--green); }
+      @media (max-width: 860px) {
+        .timeline, .compare-grid, .calc-grid { grid-template-columns: 1fr; }
+        .ledger-grid { grid-template-columns: repeat(4, 1fr); }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <img src="./assets/paytm_logo_official.svg" alt="Paytm" />
+          <span class="brand-sep"></span>
+          <span class="brand-title">KoshGuard · How It Works</span>
+        </div>
+        <a class="back-link" href="./index.html">← Back to Simple Pack Home</a>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <section class="hero">
+        <h1>Shop Insurance Explained in Everyday Words</h1>
+        <p>No confusing forms. No surprise payout cuts. Follow one shop from Day 1 sign-up through heavy rain and claim day — and test the 85% rule yourself below.</p>
+      </section>
+
+      <h2 class="section-title">One Shop’s Journey (4 Simple Moments)</h2>
+      <div class="timeline">
+        <article class="step-card">
+          <span class="step-tag">DAY 1 · SIGN UP</span>
+          <h3>Snap 3–5 Shop Photos</h3>
+          <p>Owner takes quick photos of shelves, fridge, and floor stock. The Soundbox speaks the 3 key rules aloud before starting.</p>
+          <div class="why-line">Why: Saves 40 fields of typing and proves stock existed before damage.</div>
+        </article>
+        <article class="step-card">
+          <span class="step-tag">EVERY WEEK</span>
+          <h3>Check-Ins Lower Price</h3>
+          <p>Quick weekly photos cut the price up to 6%. An optional camera (customer faces always blurred) cuts up to 12% — capped at 15% total.</p>
+          <div class="why-line">Why: Safer shops pay less and build strong proof over time.</div>
+        </article>
+        <article class="step-card">
+          <span class="step-tag">BEFORE RAIN HITS</span>
+          <h3>Early Warning Alert</h3>
+          <p>Public weather warnings spot heavy rain early and remind the owner to lift rice or flour sacks off the floor.</p>
+          <div class="why-line">Why: Stops damage before it happens instead of waiting for a loss.</div>
+        </article>
+        <article class="step-card">
+          <span class="step-tag">CLAIM DAY</span>
+          <h3>Fair Check &amp; Fast Pay</h3>
+          <p>Photos are checked before sending, linked to real rain logs, and checked for duplicates. Valid claims up to ₹25,000 move fast.</p>
+          <div class="why-line">Why: Clear written reason every time and a free appeal path up to ₹50 lakh.</div>
+        </article>
+      </div>
+
+      <h2 class="section-title">Old Policy vs. Paytm KoshGuard</h2>
+      <div class="panel">
+        <div class="compare-grid">
+          <div class="compare-box old">
+            <h3>Why Normal Policies Fail Small Shops</h3>
+            <ul>
+              <li>40-field English forms listing every item by hand.</li>
+              <li>₹4,000 to ₹6,000 demanded upfront in one single payment.</li>
+              <li>Hidden 85% rule cuts your payout if festival stock outgrows cover.</li>
+              <li>Long waits with unclear refusal letters.</li>
+            </ul>
+          </div>
+          <div class="compare-box new">
+            <h3>How Paytm KoshGuard Makes It Easy</h3>
+            <ul>
+              <li>3–5 shop photos map products and spot risks in under a minute.</li>
+              <li>₹14 deducted only on earning days (₹0 on slow or closed days).</li>
+              <li>Warns you early whenever stock grows past your cover amount.</li>
+              <li>Soundbox reads approved amounts aloud, matching the written letter.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <h2 class="section-title">Try the 85% Rule Calculator Yourself</h2>
+      <div class="panel">
+        <p style="margin-top:0;font-size:14px;color:var(--muted);">
+          Real Indian small-shop policies have an <strong>85% rule</strong>: if your cover is below <strong>85% of your real stock value</strong>, the insurer pays a smaller share of your loss. Move the sliders to see the exact rupee difference.
+        </p>
+        <div class="calc-grid">
+          <div>
+            <div class="input-row">
+              <label for="stockRange"><span>Real stock inside shop</span><span id="stockVal">₹5,50,000</span></label>
+              <input id="stockRange" type="range" min="150000" max="1200000" step="10000" value="550000" />
+            </div>
+            <div class="input-row">
+              <label for="coverRange"><span>Policy cover bought</span><span id="coverVal">₹4,00,000</span></label>
+              <input id="coverRange" type="range" min="150000" max="1200000" step="10000" value="400000" />
+            </div>
+            <div class="input-row">
+              <label for="lossRange"><span>Damage loss on claim day</span><span id="lossVal">₹1,00,000</span></label>
+              <input id="lossRange" type="range" min="10000" max="400000" step="5000" value="100000" />
+            </div>
+            <div class="presets">
+              <button type="button" class="preset-btn" data-s="550000" data-c="400000" data-l="100000">Festival Stock (Cut Applies)</button>
+              <button type="button" class="preset-btn" data-s="550000" data-c="500000" data-l="100000">Protected With Top-Up (Safe)</button>
+            </div>
+          </div>
+
+          <div class="result-card">
+            <span id="statusPill" class="status-pill cut">Payout Cut Applies</span>
+            <div class="meter">
+              <div id="meterFill" class="meter-fill" style="width:72.7%;"></div>
+              <div class="meter-mark" title="85% safe line"></div>
+            </div>
+            <div class="meter-note">Your cover is <strong id="ratioText">72.7%</strong> of stock value (navy line = 85% safe floor).</div>
+            <div style="margin-top:12px;">
+              <div class="result-line"><span>Damage loss reported</span><strong id="outLoss">₹1,00,000</strong></div>
+              <div class="result-line"><span>Standard shop share</span><strong>− ₹5,000</strong></div>
+              <div class="result-line"><span>Amount insurer pays you</span><strong id="outPaid">₹67,727</strong></div>
+              <div class="result-line"><span>Lost because cover was too low</span><strong id="outCut" style="color:var(--red);">₹27,273</strong></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <h2 class="section-title">How Active-Day Charging Works (Sample 7 Days at ₹12/Day)</h2>
+      <div class="panel">
+        <p style="margin:0;font-size:14px;color:var(--muted);">
+          The shop pays only on days it earns <strong>more than ₹500</strong> on Paytm. Quiet or closed days automatically charge <strong>₹0</strong>.
+        </p>
+        <div class="ledger-grid">
+          <div class="day-box"><div class="d-lbl">Day 1</div><div class="d-sales">₹14,800 sales</div><div class="d-fee">₹12</div></div>
+          <div class="day-box"><div class="d-lbl">Day 2</div><div class="d-sales">₹12,100 sales</div><div class="d-fee">₹12</div></div>
+          <div class="day-box free"><div class="d-lbl">Day 3 (Closed)</div><div class="d-sales">₹0 sales</div><div class="d-fee">₹0 Free</div></div>
+          <div class="day-box"><div class="d-lbl">Day 4</div><div class="d-sales">₹18,900 sales</div><div class="d-fee">₹12</div></div>
+          <div class="day-box free"><div class="d-lbl">Day 5 (Slow)</div><div class="d-sales">₹420 sales</div><div class="d-fee">₹0 Free</div></div>
+          <div class="day-box"><div class="d-lbl">Day 6</div><div class="d-sales">₹16,500 sales</div><div class="d-fee">₹12</div></div>
+          <div class="day-box"><div class="d-lbl">Day 7</div><div class="d-sales">₹13,200 sales</div><div class="d-fee">₹12</div></div>
+        </div>
+        <p style="margin:12px 0 0;font-size:13px;color:var(--navy);font-weight:700;">Total for the week: ₹60 charged across 5 earning days · 2 days completely free.</p>
+      </div>
+    </main>
+
+    <script>
+      const inr = (n) => "₹" + Math.round(n).toLocaleString("en-IN");
+      const stockEl = document.getElementById("stockRange");
+      const coverEl = document.getElementById("coverRange");
+      const lossEl = document.getElementById("lossRange");
+
+      function updateCalc() {
+        const stock = Number(stockEl.value);
+        const cover = Number(coverEl.value);
+        const loss = Number(lossEl.value);
+
+        document.getElementById("stockVal").textContent = inr(stock);
+        document.getElementById("coverVal").textContent = inr(cover);
+        document.getElementById("lossVal").textContent = inr(loss);
+
+        const ratio = cover / stock;
+        const pct = ratio * 100;
+        const afterExcess = Math.max(0, loss - 5000);
+        const safe = ratio >= 0.85;
+        const paid = safe ? Math.min(afterExcess, cover) : Math.max(0, Math.round(loss * Math.min(1, ratio) - 5000));
+        const cut = Math.max(0, afterExcess - paid);
+
+        const pill = document.getElementById("statusPill");
+        pill.textContent = safe ? "Safe — Full Payout" : "Payout Cut Applies";
+        pill.className = "status-pill " + (safe ? "safe" : "cut");
+
+        const fill = document.getElementById("meterFill");
+        fill.style.width = Math.min(100, pct) + "%";
+        fill.style.background = safe ? "#047857" : "#b91c1c";
+
+        document.getElementById("ratioText").textContent = pct.toFixed(1) + "%";
+        document.getElementById("outLoss").textContent = inr(loss);
+        document.getElementById("outPaid").textContent = inr(paid);
+        document.getElementById("outCut").textContent = inr(cut);
+        document.getElementById("outCut").style.color = cut > 0 ? "#b91c1c" : "#047857";
+      }
+
+      [stockEl, coverEl, lossEl].forEach((el) => el.addEventListener("input", updateCalc));
+      document.querySelectorAll(".preset-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          stockEl.value = btn.dataset.s;
+          coverEl.value = btn.dataset.c;
+          lossEl.value = btn.dataset.l;
+          updateCalc();
+        });
+      });
+      updateCalc();
+    </script>
+  </body>
+</html>

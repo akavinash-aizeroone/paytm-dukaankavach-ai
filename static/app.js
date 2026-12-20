@@ -998,6 +998,43 @@ async function runGuardProofPanel(mode) {
       box.innerHTML = `<strong>${isCam ? "Opt-In Live Camera Connected (Faces Blurred)" : "Regular Check-In Photo Logged"}</strong><br/>` +
         `Monitoring Discount: <strong>-${data.monitoring_discount.discount_pct}%</strong> → <strong>${inr(data.adjusted_daily_inr)}/active day</strong> (from ${inr(data.base_daily_inr)})<br/>` +
         `Trust Score: <strong>${data.trust_score.trust_score_0_to_100}/100 (${data.trust_score.tier})</strong> · ${data.trust_score.claim_approval_impact}`;
+    } else if (mode === "lifecycle") {
+      const s = state.currentScenario;
+      const res = await fetch("/api/lifecycle/run", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          merchant_id: s.id,
+          live_camera_opt_in: true,
+          privacy_face_blur: true,
+          hazard_fixed: true,
+          claim_loss_inr: 40000,
+          base_daily_inr: 14,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || "Lifecycle run failed");
+      const cert = data.certificate;
+      const led = data.daily_deduction_ledger;
+      const stepsHtml = (data.steps || [])
+        .map((st) => `<div style="margin-top:4px;"><strong>${st.step}. ${st.title}:</strong> ${st.plain_summary}</div>`)
+        .join("");
+      const ledgerHtml = (led.entries || [])
+        .map((e) => `D${e.day}: ₹${e.upi_sales_inr.toLocaleString("en-IN")} sales → <strong>₹${e.deducted_inr}</strong>`)
+        .join(" · ");
+      box.innerHTML =
+        `<strong>Complete 6-Step Shop Journey · ${cert.certificate_id}</strong>` +
+        stepsHtml +
+        `<div style="margin-top:8px;padding-top:6px;border-top:1px solid #d7e3f4;">` +
+        `<strong>Sample 7-Day Auto-Deduct Ledger:</strong> ${ledgerHtml}<br/>` +
+        `<em>Charged ${led.days_charged}/${led.days_tracked} days (₹${led.total_deducted_inr} total; ₹0 on ${led.days_free} slow/closed days)</em>` +
+        `</div>` +
+        `<div style="margin-top:6px;padding-top:6px;border-top:1px solid #d7e3f4;">` +
+        `<strong>Written Certificate:</strong> Policy ${cert.policy_number} · Cover ${inr(cert.sum_insured_inr)} · Rate ${inr(cert.daily_rate_discounted_inr)}/active day (-${cert.discount_pct}%) · Trust ${cert.trust_score}/100 (${cert.trust_tier})<br/>` +
+        `<strong>Claim Math:</strong> ${inr(cert.claim_math.reported_loss_inr)} loss − ${inr(cert.claim_math.standard_excess_inr)} standard share = <strong>${inr(cert.claim_math.fast_track_payout_inr)} fast-track</strong>` +
+        (cert.claim_math.remaining_via_video_survey_inr > 0 ? ` + ${inr(cert.claim_math.remaining_via_video_survey_inr)} quick video check` : "") +
+        `<br/><strong>Appeals:</strong> ${cert.appeal_path} · <span class="mono" style="font-size:11px;color:var(--muted);">Ref: ${cert.audit_ref}</span>` +
+        `</div>`;
     } else if (mode === "history") {
       const s = state.currentScenario;
       const data = await (await fetch(`/api/merchant-history/${s.id}`)).json();
@@ -1071,6 +1108,7 @@ function bindTopLevelEvents() {
   qs("logCheckinBtn").addEventListener("click", () => runGuardProofPanel("checkin"));
   qs("optInCamBtn").addEventListener("click", () => runGuardProofPanel("camera"));
   qs("showHistoryBtn").addEventListener("click", () => runGuardProofPanel("history"));
+  qs("runLifecycleBtn")?.addEventListener("click", () => runGuardProofPanel("lifecycle"));
   qs("playSoundboxBtn").addEventListener("click", playSoundbox);
   qs("recordUnderwriteBtn").addEventListener("click", (e) => toggleRecording("merchantNote", e.currentTarget));
   qs("recordClaimBtn").addEventListener("click", (e) => toggleRecording("claimNote", e.currentTarget));

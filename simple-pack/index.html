@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Paytm KoshGuard — Plain-English Pack</title>
+    <link rel="icon" type="image/svg+xml" href="./assets/paytm_standalone.svg" />
+    <style>
+      :root {
+        --navy: #002970;
+        --cyan: #00baf2;
+        --bg: #f4f7fb;
+        --white: #ffffff;
+        --text: #10203a;
+        --muted: #4b5d7a;
+        --line: #d6e0ee;
+        --green: #047857;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.55;
+      }
+      .topbar {
+        background: var(--white);
+        border-bottom: 1px solid var(--line);
+        padding: 14px 24px;
+      }
+      .topbar-inner {
+        max-width: 1120px;
+        margin: 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
+      .brand { display: flex; align-items: center; gap: 12px; }
+      .brand img { height: 26px; width: auto; display: block; }
+      .sep { width: 1px; height: 22px; background: var(--line); }
+      .brand-name { font-weight: 800; color: var(--navy); font-size: 16px; }
+      .live-btn {
+        background: var(--cyan);
+        color: #002255;
+        font-weight: 800;
+        font-size: 13px;
+        text-decoration: none;
+        padding: 9px 16px;
+        border-radius: 8px;
+      }
+      .wrap { max-width: 1120px; margin: 0 auto; padding: 28px 24px 56px; }
+      .hero {
+        background: var(--navy);
+        color: var(--white);
+        border-radius: 12px;
+        padding: 36px 32px;
+        margin-bottom: 24px;
+      }
+      .eyebrow {
+        display: inline-block;
+        background: rgba(255, 255, 255, 0.14);
+        color: #e0f2fe;
+        font-size: 12px;
+        font-weight: 700;
+        padding: 5px 12px;
+        border-radius: 999px;
+        margin-bottom: 12px;
+      }
+      .hero h1 { margin: 0 0 10px; font-size: 34px; line-height: 1.18; }
+      .hero p { margin: 0; font-size: 17px; color: #dbeafe; max-width: 720px; }
+      .kpi-row {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 14px;
+        margin-bottom: 24px;
+      }
+      .kpi {
+        background: var(--white);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 18px;
+      }
+      .kpi strong { display: block; font-size: 26px; color: var(--navy); line-height: 1.15; }
+      .kpi span { display: block; font-size: 13px; color: var(--muted); margin-top: 6px; }
+      .card {
+        background: var(--white);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 24px;
+        margin-bottom: 24px;
+      }
+      .card h2 { margin: 0 0 6px; color: var(--navy); font-size: 21px; }
+      .sub { margin: 0 0 16px; color: var(--muted); font-size: 14px; }
+      .asset-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 14px;
+      }
+      .asset {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 18px;
+        background: var(--bg);
+        text-decoration: none;
+        color: var(--text);
+      }
+      .asset:hover { border-color: var(--cyan); background: #eef9fe; }
+      .asset-tag {
+        display: inline-block;
+        font-size: 12px;
+        font-weight: 800;
+        color: var(--navy);
+        background: #dceeff;
+        padding: 3px 9px;
+        border-radius: 999px;
+        margin-bottom: 8px;
+      }
+      .asset h3 { margin: 0 0 6px; font-size: 16px; color: var(--navy); }
+      .asset p { margin: 0 0 12px; font-size: 13.5px; color: var(--muted); }
+      .asset-cta { font-size: 13px; font-weight: 800; color: var(--navy); }
+      .shot-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+      }
+      .shot {
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        overflow: hidden;
+        background: var(--white);
+      }
+      .shot img { width: 100%; height: 220px; object-fit: cover; object-position: top; display: block; }
+      .shot figcaption { padding: 10px 12px; font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); }
+      footer { text-align: center; font-size: 13px; color: var(--muted); padding-top: 8px; }
+      @media (max-width: 880px) {
+        .kpi-row, .asset-grid, .shot-grid { grid-template-columns: 1fr 1fr; }
+      }
+      @media (max-width: 560px) {
+        .kpi-row, .asset-grid, .shot-grid { grid-template-columns: 1fr; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <img src="./assets/paytm_logo_official.svg" alt="Paytm" />
+          <span class="sep"></span>
+          <span class="brand-name">KoshGuard · Plain-English Pack</span>
+        </div>
+        <a class="live-btn" href="http://127.0.0.1:47319/" target="_blank" rel="noopener">Open Live Working App ↗</a>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <section class="hero">
+        <span class="eyebrow">Simple Edition · Zero Technical Terms</span>
+        <h1>Paytm KoshGuard: Simple Shop Insurance</h1>
+        <p>Small shopkeepers snap a few photos, hear the 3 key rules aloud in their own language, and pay a few rupees only on days their shop earns money.</p>
+      </section>
+
+      <section class="kpi-row">
+        <div class="kpi"><strong>1.51 crore</strong><span>Active Paytm devices (early 2026 published count)</span></div>
+        <div class="kpi"><strong>₹14 / day</strong><span>Example active-day price (₹0 on closed/slow days)</span></div>
+        <div class="kpi"><strong>₹109.2 crore</strong><span>Estimated yearly premiums at 2.5 lakh shops</span></div>
+        <div class="kpi"><strong>9 / 9 PASS</strong><span>Live safety &amp; fairness checks on the working app</span></div>
+      </section>
+
+      <section class="card">
+        <h2>How It Works — 6 Simple Steps</h2>
+        <p class="sub">Read left to right. Every box explains what happens and why it matters.</p>
+        <div style="overflow-x:auto;">
+          <svg viewBox="0 0 1140 185" width="100%" style="min-width:860px;height:auto;display:block;" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Six simple steps of Paytm KoshGuard">
+            <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1 L10 5 L0 9 z" fill="#002970"/></marker></defs>
+            <rect x="4" y="12" width="170" height="122" rx="10" fill="#002970"/>
+            <text x="89" y="34" text-anchor="middle" fill="#7dd3fc" font-size="12" font-weight="700">STEP 1</text>
+            <text x="89" y="56" text-anchor="middle" fill="#fff" font-size="14" font-weight="700">Snap Photos</text>
+            <text x="89" y="79" text-anchor="middle" fill="#e2e8f0" font-size="12">3–5 shop angles</text>
+            <text x="89" y="96" text-anchor="middle" fill="#e2e8f0" font-size="12">show real stock.</text>
+            <text x="89" y="119" text-anchor="middle" fill="#7dd3fc" font-size="11.5">Replaces long forms.</text>
+
+            <rect x="196" y="12" width="170" height="122" rx="10" fill="#f4f7fb" stroke="#002970" stroke-width="1.5"/>
+            <text x="281" y="34" text-anchor="middle" fill="#0284c7" font-size="12" font-weight="700">STEP 2</text>
+            <text x="281" y="56" text-anchor="middle" fill="#002970" font-size="14" font-weight="700">Fair Price</text>
+            <text x="281" y="79" text-anchor="middle" fill="#334155" font-size="12">Uses daily sales</text>
+            <text x="281" y="96" text-anchor="middle" fill="#334155" font-size="12">+ 85% cover check.</text>
+            <text x="281" y="119" text-anchor="middle" fill="#002970" font-size="11.5">No payout cuts later.</text>
+
+            <rect x="388" y="12" width="170" height="122" rx="10" fill="#e6f7fd" stroke="#00baf2" stroke-width="1.5"/>
+            <text x="473" y="34" text-anchor="middle" fill="#0284c7" font-size="12" font-weight="700">STEP 3</text>
+            <text x="473" y="56" text-anchor="middle" fill="#002970" font-size="14" font-weight="700">Rules Aloud</text>
+            <text x="473" y="79" text-anchor="middle" fill="#334155" font-size="12">Soundbox speaks</text>
+            <text x="473" y="96" text-anchor="middle" fill="#334155" font-size="12">3 rules in local tongue.</text>
+            <text x="473" y="119" text-anchor="middle" fill="#002970" font-size="11.5">Zero fine-print shocks.</text>
+
+            <rect x="580" y="12" width="170" height="122" rx="10" fill="#f4f7fb" stroke="#002970" stroke-width="1.5"/>
+            <text x="665" y="34" text-anchor="middle" fill="#0284c7" font-size="12" font-weight="700">STEP 4</text>
+            <text x="665" y="56" text-anchor="middle" fill="#002970" font-size="14" font-weight="700">Check &amp; Alert</text>
+            <text x="665" y="79" text-anchor="middle" fill="#334155" font-size="12">Weekly photos or</text>
+            <text x="665" y="96" text-anchor="middle" fill="#334155" font-size="12">optional blurred cam.</text>
+            <text x="665" y="119" text-anchor="middle" fill="#047857" font-size="11.5">Up to 15% cheaper.</text>
+
+            <rect x="772" y="12" width="170" height="122" rx="10" fill="#e6f7fd" stroke="#00baf2" stroke-width="1.5"/>
+            <text x="857" y="34" text-anchor="middle" fill="#0284c7" font-size="12" font-weight="700">STEP 5</text>
+            <text x="857" y="56" text-anchor="middle" fill="#002970" font-size="14" font-weight="700">Build Trust</text>
+            <text x="857" y="79" text-anchor="middle" fill="#334155" font-size="12">Connected map saves</text>
+            <text x="857" y="96" text-anchor="middle" fill="#334155" font-size="12">history &amp; sales proof.</text>
+            <text x="857" y="119" text-anchor="middle" fill="#002970" font-size="11.5">Spots reused photos.</text>
+
+            <rect x="964" y="12" width="170" height="122" rx="10" fill="#047857"/>
+            <text x="1049" y="34" text-anchor="middle" fill="#d1fae5" font-size="12" font-weight="700">STEP 6</text>
+            <text x="1049" y="56" text-anchor="middle" fill="#fff" font-size="14" font-weight="700">Fair Claim</text>
+            <text x="1049" y="79" text-anchor="middle" fill="#ecfdf5" font-size="12">Rain log attached;</text>
+            <text x="1049" y="96" text-anchor="middle" fill="#ecfdf5" font-size="12">up to ₹25k fast pay.</text>
+            <text x="1049" y="119" text-anchor="middle" fill="#d1fae5" font-size="11.5">Written reason always.</text>
+
+            <line x1="174" y1="73" x2="194" y2="73" stroke="#002970" stroke-width="2" marker-end="url(#arr)"/>
+            <line x1="366" y1="73" x2="386" y2="73" stroke="#002970" stroke-width="2" marker-end="url(#arr)"/>
+            <line x1="558" y1="73" x2="578" y2="73" stroke="#002970" stroke-width="2" marker-end="url(#arr)"/>
+            <line x1="750" y1="73" x2="770" y2="73" stroke="#002970" stroke-width="2" marker-end="url(#arr)"/>
+            <line x1="942" y1="73" x2="962" y2="73" stroke="#002970" stroke-width="2" marker-end="url(#arr)"/>
+
+            <path d="M 1049 136 L 1049 166 L 665 166 L 665 136" fill="none" stroke="#00baf2" stroke-width="2" stroke-dasharray="6 3" marker-end="url(#arr)"/>
+            <rect x="706" y="154" width="302" height="24" rx="5" fill="#ffffff" stroke="#bae6fd"/>
+            <text x="857" y="170" text-anchor="middle" fill="#002970" font-size="12" font-weight="600">Over time: Better history → Lower daily price</text>
+          </svg>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Everything Inside This Pack</h2>
+        <p class="sub">Pick any document below. Every single file is short, direct, and written in plain language.</p>
+        <div class="asset-grid">
+          <a class="asset" href="./01_ONE_PAGE_SUMMARY.pdf">
+            <div><span class="asset-tag">Printable PDF · 1 Page</span><h3>One-Page Summary</h3><p>The entire idea on one crisp page: problem, 6 steps, numbers, safety, and 45-day test plan.</p></div>
+            <span class="asset-cta">Open 1-Page PDF →</span>
+          </a>
+          <a class="asset" href="./02_PITCH_DECK.pdf">
+            <div><span class="asset-tag">Slides PDF · 7 Slides</span><h3>7-Slide Pitch Deck</h3><p>Big readable slides, one clear point per screen, with simple diagrams and real app screens.</p></div>
+            <span class="asset-cta">Open 7-Slide Deck →</span>
+          </a>
+          <a class="asset" href="./03_HOW_IT_WORKS_VISUAL.html">
+            <div><span class="asset-tag">Interactive Page</span><h3>Visual Guide &amp; Calculator</h3><p>Step-by-step shop story plus a live calculator showing how the 85% cover rule affects payouts.</p></div>
+            <span class="asset-cta">Try Calculator →</span>
+          </a>
+          <a class="asset" href="./04_QA_CHEAT_SHEET.md">
+            <div><span class="asset-tag">Quick Read</span><h3>10-Question Cheat Sheet</h3><p>One-sentence everyday answers for the 10 questions listeners ask most often.</p></div>
+            <span class="asset-cta">Read Q&amp;A Sheet →</span>
+          </a>
+          <a class="asset" href="./05_NUMBERS_AND_FACTS.md">
+            <div><span class="asset-tag">Trust Check</span><h3>Numbers &amp; Facts Table</h3><p>Every figure clearly labeled as Real Published Fact, Simple Estimate, or Demo Sample.</p></div>
+            <span class="asset-cta">View Facts Table →</span>
+          </a>
+          <a class="asset" href="http://127.0.0.1:47319/" target="_blank" rel="noopener">
+            <div><span class="asset-tag">Live Prototype</span><h3>Working Shop App</h3><p>Click “Run Full Shop Journey” inside the app to watch all 6 steps and the written certificate live.</p></div>
+            <span class="asset-cta">Open Live App ↗</span>
+          </a>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Inside the Working App</h2>
+        <p class="sub">Real captures from the running Paytm KoshGuard prototype.</p>
+        <div class="shot-grid">
+          <figure class="shot">
+            <img src="./assets/01_moment_trigger.png" alt="Smart alert on a big restock day" />
+            <figcaption><strong>Right-moment alert:</strong> Suggests extra cover right after a big supplier restock payout.</figcaption>
+          </figure>
+          <figure class="shot">
+            <img src="./assets/02_ai_underwrite_bind.png" alt="Shop photo quote and Soundbox script" />
+            <figcaption><strong>Photo quote:</strong> Estimates stock from one photo and reads the 3 key rules aloud.</figcaption>
+          </figure>
+          <figure class="shot">
+            <img src="./assets/03_claim_triage.png" alt="Fair claim check with matching Soundbox message" />
+            <figcaption><strong>Honest claim check:</strong> Voice message always matches the exact approved rupee amount.</figcaption>
+          </figure>
+          <figure class="shot">
+            <img src="./assets/09_evals_scoreboard_9_9.png" alt="Nine out of nine live checks passing" />
+            <figcaption><strong>9 out of 9 checks passing:</strong> Verifies math, privacy, voice, and fraud guards live.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <footer>Paytm KoshGuard — Plain-English Pack · Licensed partner model (Paytm Insurance Broking, License No. 700)</footer>
+    </main>
+  </body>
+</html>

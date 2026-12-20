@@ -39,6 +39,7 @@ from lifecycle_engine import (
     compute_shop_trust_score,
     generate_proactive_alerts,
 )
+from orchestrator import CERTIFICATES, run_atomic_lifecycle
 
 BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
@@ -46,7 +47,7 @@ STATIC_DIR = BASE_DIR / "static"
 app = FastAPI(
     title="Paytm KoshGuard API",
     description="Claim-first merchant insurance prototype for Paytm Build for India AI Hackathon",
-    version="4.0.0",
+    version="4.1.0",
 )
 
 GRAPH = get_graph_store()
@@ -116,6 +117,15 @@ class MonitoringCheckinRequest(BaseModel):
 class TranslateSoundboxRequest(BaseModel):
     text: str
     target_language: str = "hi"
+
+
+class LifecycleRunRequest(BaseModel):
+    merchant_id: str = "kirana_bengaluru"
+    live_camera_opt_in: bool = True
+    privacy_face_blur: bool = True
+    hazard_fixed: bool = True
+    claim_loss_inr: int = 40000
+    base_daily_inr: int = 14
 
 
 @app.get("/api/health")
@@ -492,6 +502,34 @@ def graph_fraud_check(photo_sha256: str) -> dict[str, Any]:
 def graph_cypher() -> Response:
     """Export idempotent Cypher statements to import the KoshGuard graph into Neo4j."""
     return Response(content=GRAPH.export_cypher(), media_type="text/plain")
+
+
+@app.post("/api/lifecycle/run")
+def lifecycle_run(req: LifecycleRunRequest) -> dict[str, Any]:
+    """Run the complete 6-step shop insurance journey and issue a written decision certificate."""
+    try:
+        return run_atomic_lifecycle(
+            merchant_id=req.merchant_id,
+            live_camera_opt_in=req.live_camera_opt_in,
+            privacy_face_blur=req.privacy_face_blur,
+            hazard_fixed=req.hazard_fixed,
+            claim_loss_inr=req.claim_loss_inr,
+            base_daily_inr=req.base_daily_inr,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.get("/api/lifecycle/certificate/{merchant_id}")
+def lifecycle_certificate(merchant_id: str) -> dict[str, Any]:
+    """Fetch the latest plain-English written decision certificate for a shop."""
+    cert = CERTIFICATES.get(merchant_id)
+    if not cert:
+        raise HTTPException(
+            status_code=404,
+            detail=f"No lifecycle certificate found for '{merchant_id}'. Run POST /api/lifecycle/run first.",
+        )
+    return cert
 
 
 @app.get("/api/rejection-taxonomy")

@@ -461,6 +461,46 @@ def test_live_evals_and_data_sources_endpoints():
     assert db["paytm_fy26"]["q4_fy26_subscription_devices_crore"] == 1.51
 
 
+def test_atomic_lifecycle_and_certificate_endpoints():
+    # Privacy guardrail: live camera without face blur must be rejected
+    bad = client.post(
+        "/api/lifecycle/run",
+        json={"merchant_id": "kirana_bengaluru", "live_camera_opt_in": True, "privacy_face_blur": False},
+    )
+    assert bad.status_code == 400
+
+    # Missing certificate returns 404 before run
+    missing = client.get("/api/lifecycle/certificate/nonexistent_shop")
+    assert missing.status_code == 404
+
+    # Full 6-step atomic journey succeeds and stores certificate
+    res = client.post(
+        "/api/lifecycle/run",
+        json={
+            "merchant_id": "kirana_bengaluru",
+            "live_camera_opt_in": True,
+            "privacy_face_blur": True,
+            "hazard_fixed": True,
+            "claim_loss_inr": 40000,
+            "base_daily_inr": 14,
+        },
+    )
+    assert res.status_code == 200
+    body = res.json()
+    assert body["lifecycle_complete"] is True
+    assert len(body["steps"]) == 6
+    assert body["daily_deduction_ledger"]["days_free"] >= 1
+    assert body["certificate"]["claim_math"]["standard_excess_inr"] == 5000
+    assert body["certificate"]["claim_math"]["fast_track_payout_inr"] == 25000
+    assert body["certificate"]["claim_math"]["remaining_via_video_survey_inr"] == 10000
+    assert body["underinsurance_check"]["safe_at_85_floor"] is True
+
+    # Fetch stored certificate
+    cert_res = client.get("/api/lifecycle/certificate/kirana_bengaluru")
+    assert cert_res.status_code == 200
+    assert cert_res.json()["certificate_id"] == body["certificate"]["certificate_id"]
+
+
 def test_live_ai_moment_and_underwriting_if_key_present():
     if not _get_mistral_keys():
         return
