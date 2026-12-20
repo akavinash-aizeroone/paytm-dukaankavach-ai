@@ -19,7 +19,7 @@ from ai_engine import (
     get_provider_status,
     load_sample_image_bytes,
     run_shop_underwriting,
-    synthesize_soundbox_audio,
+    synthesize_soundbox_audio_with_meta,
     transcribe_voice_note,
     translate_soundbox_text,
 )
@@ -37,7 +37,7 @@ STATIC_DIR = BASE_DIR / "static"
 app = FastAPI(
     title="Paytm DukaanKavach API",
     description="AI-first moment-of-need merchant insurance prototype for Paytm Build for India AI Hackathon",
-    version="2.1.2",
+    version="2.2.0",
 )
 
 app.add_middleware(
@@ -76,6 +76,7 @@ class BindPolicyRequest(BaseModel):
 
 class TTSRequest(BaseModel):
     text: str
+    language: str | None = None
 
 
 class TranslateSoundboxRequest(BaseModel):
@@ -335,8 +336,11 @@ async def soundbox_tts(req: TTSRequest) -> Response:
     if not req.text.strip():
         raise HTTPException(status_code=400, detail="Text required for Soundbox TTS.")
     try:
-        audio_bytes, content_type = await synthesize_soundbox_audio(req.text.strip())
-        return Response(content=audio_bytes, media_type=content_type)
+        audio_bytes, content_type, meta_headers = await synthesize_soundbox_audio_with_meta(
+            req.text.strip(),
+            language=req.language,
+        )
+        return Response(content=audio_bytes, media_type=content_type, headers=meta_headers)
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"TTS Error: {exc}") from exc
 

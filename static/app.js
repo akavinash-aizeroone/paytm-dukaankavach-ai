@@ -602,8 +602,38 @@ async function playSoundbox() {
   if (!text) return;
 
   device.classList.add("speaking");
-  status.textContent = "Speaking on Soundbox...";
+  status.textContent = "Generating local neural voice...";
 
+  try {
+    const res = await fetch("/api/soundbox-tts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text, language: lang }),
+    });
+    if (!res.ok) throw new Error("TTS failed");
+    const provider = res.headers.get("X-TTS-Provider") || "Local Neural TTS";
+    const model = res.headers.get("X-TTS-Model") || "";
+    const blob = await res.blob();
+    const audioUrl = URL.createObjectURL(blob);
+    const audio = new Audio(audioUrl);
+    status.textContent = `Speaking via ${provider}${model ? ` · ${model}` : ""}`;
+    audio.onended = () => {
+      device.classList.remove("speaking");
+      status.textContent = `Played via ${provider}${model ? ` · ${model}` : ""}`;
+      URL.revokeObjectURL(audioUrl);
+    };
+    audio.onerror = () => {
+      URL.revokeObjectURL(audioUrl);
+      playBrowserSpeechFallback(text, lang, device, status);
+    };
+    await audio.play();
+    return;
+  } catch {
+    playBrowserSpeechFallback(text, lang, device, status);
+  }
+}
+
+function playBrowserSpeechFallback(text, lang, device, status) {
   if ("speechSynthesis" in window) {
     try {
       window.speechSynthesis.cancel();
@@ -612,46 +642,27 @@ async function playSoundbox() {
       const utter = new SpeechSynthesisUtterance(
         exactVoice || lang === "en" ? text : state.lastRomanizedText || text
       );
-      if (exactVoice) {
-        utter.voice = exactVoice;
-      }
+      if (exactVoice) utter.voice = exactVoice;
       utter.lang = exactVoice ? exactVoice.lang : SPEECH_LOCALES[lang] || "en-IN";
       utter.rate = 0.96;
       utter.onend = () => {
         device.classList.remove("speaking");
         status.textContent = exactVoice
-          ? `Played (${exactVoice.lang})`
-          : `Played (${LANG_LABELS[lang] || lang})`;
+          ? `Played via Browser (${exactVoice.lang})`
+          : `Played via Browser (${LANG_LABELS[lang] || lang})`;
       };
-      utter.onerror = () => playVoxtralFallback(state.lastRomanizedText || text, device, status);
+      utter.onerror = () => {
+        device.classList.remove("speaking");
+        status.textContent = "Audio playback unavailable";
+      };
       window.speechSynthesis.speak(utter);
       return;
     } catch {
-      // fall through to Voxtral TTS
+      // fall through
     }
   }
-  await playVoxtralFallback(state.lastRomanizedText || text, device, status);
-}
-
-async function playVoxtralFallback(text, device, status) {
-  try {
-    const res = await fetch("/api/soundbox-tts", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text }),
-    });
-    if (!res.ok) throw new Error("TTS failed");
-    const blob = await res.blob();
-    const audio = new Audio(URL.createObjectURL(blob));
-    audio.onended = () => {
-      device.classList.remove("speaking");
-      status.textContent = "Played via Voxtral TTS";
-    };
-    await audio.play();
-  } catch {
-    device.classList.remove("speaking");
-    status.textContent = "Audio playback unavailable";
-  }
+  device.classList.remove("speaking");
+  status.textContent = "Audio playback unavailable";
 }
 
 async function toggleRecording(targetTextareaId, btn) {

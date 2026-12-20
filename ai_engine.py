@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import io
 import json
@@ -110,12 +111,19 @@ def get_provider_status() -> dict[str, Any]:
     if gemini_count:
         active.append("gemini")
     preferred = os.environ.get("DUKAANKAVACH_AI_PROVIDER", "auto").strip().lower() or "auto"
+    try:
+        from local_voice import get_local_tts_status
+
+        local_tts = get_local_tts_status()
+    except Exception:
+        local_tts = {"local_tts_ready": False, "local_languages": [], "preferred_tts": "cloud"}
     return {
         "ai_ready": bool(active),
         "mistral_keys_count": mistral_count,
         "gemini_keys_count": gemini_count,
         "active_providers": active,
         "preferred_provider": preferred,
+        "local_tts": local_tts,
     }
 
 
@@ -825,12 +833,34 @@ async def _synthesize_gemini_tts(text: str) -> tuple[bytes, str]:
     raise RuntimeError(f"Gemini TTS failed: {last_error}")
 
 
-async def synthesize_soundbox_audio(text: str) -> tuple[bytes, str]:
-    """Generate vernacular Soundbox audio — prefers Google Gemini TTS, falls back to Mistral Voxtral TTS."""
+async def synthesize_soundbox_audio_with_meta(
+    text: str, language: str | None = None
+) -> tuple[bytes, str, dict[str, str]]:
+    """Generate vernacular Soundbox audio.
+
+    Order:
+    1. Local on-device neural TTS (Kokoro-82M for en/hi, Piper ONNX for kn/ta/te/mr)
+    2. Google Gemini TTS (cloud fallback, returns WAV)
+    3. Mistral Voxtral TTS (cloud fallback, returns MP3)
+
+    Set DUKAANKAVACH_TTS_PROVIDER=cloud to force cloud-first routing.
+    """
     errors: list[str] = []
+    tts_pref = os.environ.get("DUKAANKAVACH_TTS_PROVIDER", "local").strip().lower() or "local"
+
+    if tts_pref != "cloud":
+        try:
+            from local_voice import get_local_tts_status, synthesize_local_tts
+
+            if get_local_tts_status().get("local_tts_ready"):
+                return await asyncio.to_thread(synthesize_local_tts, text, language)
+        except Exception as exc:
+            errors.append(f"local_tts: {exc}")
+
     if _get_gemini_keys():
         try:
-            return await _synthesize_gemini_tts(text)
+            audio_bytes, ctype = await _synthesize_gemini_tts(text)
+            return audio_bytes, ctype, {"X-TTS-Provider": "Google Gemini TTS", "X-TTS-Model": GEMINI_TTS_MODEL}
         except Exception as exc:
             errors.append(f"gemini_tts: {exc}")
 
@@ -854,18 +884,25 @@ async def synthesize_soundbox_audio(text: str) -> tuple[bytes, str]:
                         continue
                     resp.raise_for_status()
                     ctype = resp.headers.get("content-type", "audio/mpeg")
+                    meta = {"X-TTS-Provider": "Mistral Voxtral TTS", "X-TTS-Model": TTS_MODEL}
                     if "application/json" in ctype.lower():
                         jbody = resp.json()
                         b64_audio = jbody.get("audio_data") or jbody.get("audio") or ""
                         if not b64_audio:
                             continue
-                        return base64.b64decode(b64_audio), "audio/mpeg"
-                    return resp.content, ctype
+                        return base64.b64decode(b64_audio), "audio/mpeg", meta
+                    return resp.content, ctype, meta
                 except Exception as exc:
                     errors.append(f"mistral_tts: {exc}")
                     continue
 
-    raise RuntimeError(f"Soundbox TTS failed ({' | '.join(errors) or 'no GEMINI_API_KEY or MISTRAL_API_KEY configured'}).")
+    raise RuntimeError(f"Soundbox TTS failed ({' | '.join(errors) or 'no local or cloud TTS configured'}).")
+
+
+async def synthesize_soundbox_audio(text: str, language: str | None = None) -> tuple[bytes, str]:
+    """Backward-compatible wrapper returning (audio_bytes, content_type)."""
+    audio_bytes, ctype, _ = await synthesize_soundbox_audio_with_meta(text, language=language)
+    return audio_bytes, ctype
 
 
 async def transcribe_voice_note(audio_bytes: bytes, filename: str, mime_type: str) -> str:

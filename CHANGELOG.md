@@ -1,5 +1,15 @@
 # Changelog — Paytm DukaanKavach
 
+## v2.2.0 — 2026-12-20
+- **Local On-Device Neural TTS (`local_voice.py`, `download_local_models.py`):**
+  - Added Apple-Silicon-friendly local TTS (~486 MB total, <500 MB RAM via `onnxruntime`, zero PyTorch bloat) covering all 6 languages:
+    - **English (`en`) & Hindi (`hi`):** **Kokoro-82M v1.0 (`fp16` ONNX)** (`af_heart` / `hf_alpha`) for natural human-like prosody.
+    - **Kannada (`kn`), Tamil (`ta`), Telugu (`te`), Marathi (`mr`):** **Piper Indic medium ONNX** (`kn_IN-google-medium`, `ta_IN-google-medium`, `te_IN-padmavathi-medium`, `mr_IN-google-medium`).
+  - Automatic script detection and native currency word normalization (`₹` → `rupees` / `रुपये` / `ರೂಪಾಯಿ` / `ரூபாய்` / `రూపాయలు`).
+  - `/api/soundbox-tts` now routes **Local Neural TTS → Gemini TTS → Mistral Voxtral TTS** and returns `X-TTS-Provider`, `X-TTS-Model`, `X-TTS-Language` headers.
+  - Updated `static/app.js` Soundbox player to prefer local neural TTS over browser `speechSynthesis`, showing the active local voice model on-screen.
+  - Added `models/` to `.gitignore` so downloaded ONNX weights stay local.
+
 ## v2.1.2 — 2026-12-20
 - **Live 2026 Gemini Model IDs & Mistral TTS Decoding (`ai_engine.py`):**
   - Updated Gemini chain to live active models, preferring fastest (`gemini-flash-lite-latest → gemini-flash-latest → gemini-3.8-flash → gemini-3.5-flash`) and TTS chain (`gemini-3.8-flash-tts → gemini-3.1-flash-tts-preview → gemini-2.5-flash-preview-tts`).

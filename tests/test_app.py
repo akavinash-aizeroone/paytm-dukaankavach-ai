@@ -352,6 +352,33 @@ def test_gemini_preferred_for_voice_localization_and_wav_wrapper(monkeypatch):
     assert wav_bytes[8:12] == b"WAVE"
 
 
+def test_local_tts_script_detection_and_endpoint():
+    import local_voice
+
+    assert local_voice.detect_script_language("Hello ₹14") == "en"
+    assert local_voice.detect_script_language("नमस्ते ₹14", hint="hi") == "hi"
+    assert local_voice.detect_script_language("नमस्कार ₹14", hint="mr") == "mr"
+    assert local_voice.detect_script_language("ನಮಸ್ತೆ ₹14") == "kn"
+    assert local_voice.detect_script_language("வணக்கம் ₹14") == "ta"
+    assert local_voice.detect_script_language("నమస్కారం ₹14") == "te"
+    assert "ರೂಪಾಯಿ" in local_voice._normalize_text_for_tts("₹14", lang="kn")
+
+    h = client.get("/api/health").json()
+    local_status = h["provider_status"]["local_tts"]
+    assert "local_tts_ready" in local_status
+
+    if local_status["local_tts_ready"]:
+        resp = client.post(
+            "/api/soundbox-tts",
+            json={"text": "ನಮಸ್ತೆ! ನಿಮ್ಮ ₹14 ಸ್ಟಾಕ್ ಸುರಕ್ಷಿತವಾಗಿದೆ.", "language": "kn"},
+        )
+        assert resp.status_code == 200
+        assert resp.headers["content-type"].startswith("audio/wav")
+        assert resp.headers.get("x-tts-provider", "").startswith("Local")
+        assert resp.content[:4] == b"RIFF"
+        assert resp.content[8:12] == b"WAVE"
+
+
 def test_live_ai_moment_and_underwriting_if_key_present():
     if not _get_mistral_keys():
         return
