@@ -118,6 +118,42 @@ function applyScenario(scenarioId) {
   renderEvents(s);
 }
 
+const HUMAN_LABELS = {
+  SUPPLIER_RESTOCK_SURGE: "Large Supplier Payout",
+  IMD_WEATHER_ALERT: "Local Weather Alert",
+  COLD_CHAIN_OUTAGE: "Power Cut Risk",
+  FESTIVAL_INVENTORY: "Peak Season Stock-Up",
+  ROUTINE_PAYOUT: "Routine Payout",
+  FAST_TRACK_AUTO_ELIGIBLE: "Eligible for Fast-Track",
+  SURVEYOR_VIDEO_VERIFY: "Needs Video Survey",
+  MANUAL_AUDIT_REQUIRED: "Manual Review Needed",
+  BLOCKED_POLICY_GUARD: "Blocked by Safety Rule",
+  DUPLICATE_IMAGE_REPLAY: "Duplicate Photo Detected",
+  READY_FOR_ZERO_REJECTION_SUBMISSION: "Ready to Submit",
+  FIX_BEFORE_SUBMIT: "Needs More Evidence",
+  OVERNIGHT_MONSOON_PEAK: "Overnight Rain Window",
+  GRID_OUTAGE_WINDOW: "Outage Window",
+  FESTIVAL_PEAK_INVENTORY: "Peak Festival Window",
+  READ_ONLY_SIGNALS_ONLY: "Read-Only",
+};
+
+function humanize(code) {
+  if (!code) return "";
+  if (HUMAN_LABELS[code]) return HUMAN_LABELS[code];
+  return String(code)
+    .toLowerCase()
+    .replace(/_/g, " ")
+    .replace(/\b\w/g, (m) => m.toUpperCase());
+}
+
+function stripMd(text) {
+  return String(text || "")
+    .replace(/\*\*/g, "")
+    .replace(/\*/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 function renderEvents(scenario) {
   const container = qs("eventsList");
   container.innerHTML = scenario.recent_events
@@ -126,12 +162,12 @@ function renderEvents(scenario) {
       <div class="event-item">
         <div class="event-top">
           <span class="event-badge">${ev.badge}</span>
-          <span class="mono" style="font-size:11px;color:var(--muted)">${ev.type}</span>
+          <span style="font-size:11px;color:var(--muted)">${humanize(ev.type)}</span>
         </div>
-        <h4>${ev.title}</h4>
-        <p>${ev.detail}</p>
+        <h4>${stripMd(ev.title)}</h4>
+        <p>${stripMd(ev.detail)}</p>
         <button type="button" class="btn-primary btn-sm trigger-moment-btn" data-idx="${idx}">
-          Evaluate Moment with AI
+          Check This Alert
         </button>
       </div>
     `
@@ -157,7 +193,7 @@ async function runMomentTrigger(eventIdx, btn) {
   const origText = btn.textContent;
   qs("momentError").classList.add("hidden");
   btn.disabled = true;
-  btn.textContent = "Evaluating Trigger…";
+  btn.textContent = "Checking alert…";
 
   try {
     const res = await fetch("/api/moment-trigger", {
@@ -182,20 +218,20 @@ async function runMomentTrigger(eventIdx, btn) {
     card.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
         <span class="event-badge" style="background:var(--paytm-cyan-soft);color:var(--paytm-navy)">
-          ${t.should_trigger ? "AI Nudge Fired" : "Suppressed (No Fatigue)"} · ${String(t.urgency || "").toUpperCase()}
+          ${t.should_trigger ? "Prompt Recommended" : "Quiet · No Alert"}
         </span>
-        <span class="mono" style="font-size:11px;color:var(--muted)">+${inr(t.sachet_addon_inr_per_day)}/day</span>
+        <span class="tnum" style="font-size:11.5px;color:var(--muted)">+${inr(t.sachet_addon_inr_per_day)}/day</span>
       </div>
-      <h4>${t.recommended_action_title}</h4>
-      <p style="margin:0 0 8px;font-size:12.5px;color:var(--text-soft)">${t.recommended_action_subtitle}</p>
-      <p style="margin:0 0 10px;font-size:12px;"><strong>Why AI triggered:</strong> ${t.trigger_reason}</p>
+      <h4>${stripMd(t.recommended_action_title)}</h4>
+      <p style="margin:0 0 8px;font-size:12.5px;color:var(--text-soft)">${stripMd(t.recommended_action_subtitle)}</p>
+      <p style="margin:0 0 10px;font-size:12px;"><strong>Why:</strong> ${stripMd(t.trigger_reason)}</p>
       <button type="button" class="btn-cyan btn-sm btn-full" id="jumpToCoverBtn">
-        Protect Now in 2 Taps (Open AI Underwriting)
+        Get a Quote from 1 Photo
       </button>
     `;
     qs("jumpToCoverBtn").addEventListener("click", () => switchPhoneTab("underwrite"));
 
-    updateSoundbox(t.soundbox_nudge_script, lang);
+    updateSoundbox(stripMd(t.soundbox_nudge_script), lang);
     renderMomentTelemetry(t, ev, data.inference_meta, data.routing_meta);
   } catch (err) {
     showInlineError("momentError", err.message);
@@ -240,7 +276,7 @@ async function runUnderwriting() {
     state.activeQuote = data;
     renderQuoteCard(data);
     renderUnderwriteTelemetry(data);
-    updateSoundbox(data.ai_assessment.soundbox_vernacular_pitch, lang);
+    updateSoundbox(stripMd(data.ai_assessment.soundbox_vernacular_pitch), lang);
   } catch (err) {
     errBox.textContent = err.message;
     errBox.classList.remove("hidden");
@@ -292,7 +328,7 @@ async function bindActivePolicy() {
   const q = state.activeQuote.regulated_quote;
   const btn = qs("bindPolicyBtn");
   btn.disabled = true;
-  btn.textContent = "Issuing Sandbox Policy…";
+  btn.textContent = "Activating cover…";
 
   try {
     const res = await fetch("/api/bind-policy", {
@@ -317,8 +353,8 @@ async function bindActivePolicy() {
 
     const box = qs("bindResultBox");
     box.classList.remove("hidden");
-    box.textContent = `Policy ${policy.policy_number} ACTIVE! Daily deduction: ${inr(policy.daily_micro_deduction_inr)}/active day.`;
-    btn.textContent = "Policy Active";
+    box.textContent = `Active · ${policy.policy_number} (${inr(policy.daily_micro_deduction_inr)}/active day)`;
+    btn.textContent = "Cover Active";
   } catch (err) {
     showInlineError("underwriteError", err.message);
     btn.disabled = false;
@@ -363,13 +399,13 @@ async function runClaimAssessment() {
 
     renderClaimResultCard(data);
     renderClaimTelemetry(data);
-    updateSoundbox(data.claim_assessment.merchant_voice_confirmation, lang);
+    updateSoundbox(stripMd(data.claim_assessment.merchant_voice_confirmation), lang);
   } catch (err) {
     errBox.textContent = err.message;
     errBox.classList.remove("hidden");
   } finally {
     btn.disabled = false;
-    btn.textContent = "Verify Damage & Run Triage";
+    btn.textContent = "Check & Review Claim";
   }
 }
 
@@ -379,20 +415,20 @@ function renderClaimResultCard(data) {
   card.classList.remove("hidden");
   card.innerHTML = `
     <span class="event-badge" style="background:var(--success-soft);color:var(--success)">
-      ${c.triage_decision} · ${data.policy_number}
+      ${humanize(c.triage_decision)} · ${data.policy_number}
     </span>
-    <h4 style="margin-top:6px;">${c.damage_type}</h4>
+    <h4 style="margin-top:6px;">${stripMd(c.damage_type)}</h4>
     <div class="quote-rows">
       <div class="quote-row"><span>Estimated Loss</span><strong>${inr(c.estimated_loss_inr)}</strong></div>
       <div class="quote-row total"><span>Fast-Track Eligible Payout</span><span>${inr(c.recommended_fast_track_payout_inr)}</span></div>
     </div>
-    <p style="margin:8px 0 0;font-size:12px;color:var(--text-soft)">${c.tpa_summary}</p>
+    <p style="margin:8px 0 0;font-size:12px;color:var(--text-soft)">${stripMd(c.tpa_summary)}</p>
   `;
 }
 
 function renderMomentTelemetry(trigger, event, meta, routing) {
-  qs("telemetryTitle").textContent = "Moment-of-Need AI Decision";
-  const tierLabel = routing ? `${routing.tier_used} · ${routing.llm_called ? "LLM" : "$0 LLM"}` : `${meta.provider} · ${meta.model}`;
+  qs("telemetryTitle").textContent = "Alert Decision Summary";
+  const tierLabel = routing ? (routing.llm_called ? "Vision/Text AI" : "Rule Check · $0 AI") : `${meta.provider}`;
   qs("modelPill").textContent = tierLabel;
   qs("telemetryEmpty").classList.add("hidden");
   const container = qs("telemetryContent");
@@ -400,22 +436,22 @@ function renderMomentTelemetry(trigger, event, meta, routing) {
   container.innerHTML = `
     <div class="telemetry-metrics">
       <div class="metric-tile">
-        <span>Trigger Decision</span>
-        <strong>${trigger.should_trigger ? "FIRE NUDGE" : "SUPPRESS"}</strong>
+        <span>Decision</span>
+        <strong>${trigger.should_trigger ? "Send Prompt" : "Stay Quiet"}</strong>
       </div>
       <div class="metric-tile">
-        <span>Incremental Cover</span>
+        <span>Suggested Top-Up</span>
         <strong>${inr(trigger.incremental_cover_inr)}</strong>
       </div>
       <div class="metric-tile">
-        <span>Sachet Add-On</span>
+        <span>Daily Add-On</span>
         <strong>${inr(trigger.sachet_addon_inr_per_day)} / day</strong>
       </div>
     </div>
     <div class="sub-section" style="padding-top:10px;border-top:1px solid var(--border);">
-      <h4>Event Signal Evaluated</h4>
-      <p style="margin:0;font-size:13px;color:var(--text-soft)"><strong>${event.title}:</strong> ${trigger.trigger_reason}</p>
-      ${routing ? `<p style="margin:6px 0 0;font-size:12px;color:var(--muted)">Routing: ${routing.tier_used} · ${routing.reason}</p>` : ""}
+      <h4>Why We Made This Call</h4>
+      <p style="margin:0;font-size:13px;color:var(--text-soft)"><strong>${stripMd(event.title)}:</strong> ${stripMd(trigger.trigger_reason)}</p>
+      ${routing ? `<p style="margin:6px 0 0;font-size:12px;color:var(--muted)">Handled by: ${routing.llm_called ? "AI review (ambiguous event)" : "Simple business rule (no AI call needed)"}</p>` : ""}
     </div>
   `;
 }
@@ -423,7 +459,7 @@ function renderMomentTelemetry(trigger, event, meta, routing) {
 function renderUnderwriteTelemetry(data) {
   const a = data.ai_assessment;
   const meta = data.inference_meta;
-  qs("telemetryTitle").textContent = "AI Vision Risk, Asset & Hazard Breakdown";
+  qs("telemetryTitle").textContent = "Shop Photo Risk & Coverage Summary";
   qs("modelPill").textContent = `${meta.provider} · ${meta.model}`;
   qs("telemetryEmpty").classList.add("hidden");
 
@@ -432,39 +468,39 @@ function renderUnderwriteTelemetry(data) {
   container.innerHTML = `
     <div class="telemetry-metrics">
       <div class="metric-tile">
-        <span>AI Stock Valuation</span>
+        <span>Estimated Stock Value</span>
         <strong>${inr(a.estimated_stock_value_inr)}</strong>
       </div>
       <div class="metric-tile">
-        <span>Confidence Band</span>
+        <span>Confidence</span>
         <strong>${a.stock_confidence_band}</strong>
       </div>
       <div class="metric-tile">
-        <span>Composite Risk Score</span>
+        <span>Risk Score</span>
         <strong>${a.risk_score_0_to_100} / 100</strong>
       </div>
     </div>
 
     <div class="detail-split">
       <div class="sub-section">
-        <h4>Vision-Detected Shop Assets</h4>
+        <h4>Visible Stock &amp; Equipment</h4>
         <div class="tag-list">
-          ${(a.visible_assets || []).map((x) => `<span class="asset-tag">${x}</span>`).join("")}
+          ${(a.visible_assets || []).map((x) => `<span class="asset-tag">${stripMd(x)}</span>`).join("")}
         </div>
-        <h4 style="margin-top:12px;">Recommended Riders</h4>
+        <h4 style="margin-top:12px;">Suggested Add-Ons</h4>
         <div class="tag-list">
-          ${(a.recommended_riders || []).map((r) => `<span class="asset-tag" style="border-color:var(--paytm-cyan)">${r}</span>`).join("")}
+          ${(a.recommended_riders || []).map((r) => `<span class="asset-tag" style="border-color:var(--paytm-cyan)">${stripMd(r)}</span>`).join("")}
         </div>
       </div>
 
       <div class="sub-section">
-        <h4>Detected Hazards &amp; Loss-Prevention Tips</h4>
+        <h4>Risks &amp; Practical Fixes</h4>
         ${(a.detected_hazards || [])
           .map(
             (h) => `
           <div class="hazard-row">
-            <div><span class="sev-pill sev-${h.severity}">${h.severity}</span><strong>${h.hazard}</strong></div>
-            <div style="color:var(--text-soft);margin-top:2px;">Tip: ${h.mitigation_tip}</div>
+            <div><span class="sev-pill sev-${h.severity}">${h.severity}</span><strong>${stripMd(h.hazard)}</strong></div>
+            <div style="color:var(--text-soft);margin-top:2px;">Fix: ${stripMd(h.mitigation_tip)}</div>
           </div>
         `
           )
@@ -473,30 +509,32 @@ function renderUnderwriteTelemetry(data) {
     </div>
 
     <div class="proof-banner">
-      <strong>"Remove AI" Test Proof:</strong> ${a.remove_ai_test_proof}
-      ${data.clarifying_question?.triggered ? `<br/><strong>Clarifying Question (hidden risk):</strong> ${data.clarifying_question.question}` : ""}
-      ${data.claim_first_readiness ? `<br/><strong>Claim Readiness:</strong> ${data.claim_first_readiness.claim_readiness_score_0_to_100}/100 · Cover/Stock ${data.claim_first_readiness.average_clause_protection.si_to_stock_ratio}x (${data.claim_first_readiness.average_clause_protection.status}) · Baseline photo saved` : ""}
-      ${data.integrity_audit ? `<br/><span class="mono" style="font-size:11px;">Audit ref: ${data.integrity_audit.decision_hash.slice(0, 12)}…</span>` : ""}
+      <strong>Why AI helps here:</strong> ${stripMd(a.remove_ai_test_proof)}
+      ${data.clarifying_question?.triggered ? `<br/><strong>Quick follow-up question:</strong> ${stripMd(data.clarifying_question.question)}` : ""}
+      ${data.claim_first_readiness ? `<br/><strong>Claim Readiness:</strong> ${data.claim_first_readiness.claim_readiness_score_0_to_100}/100 · Cover/Stock ${data.claim_first_readiness.average_clause_protection.si_to_stock_ratio}x · Baseline photo saved` : ""}
+      ${data.integrity_audit ? `<br/><span class="mono" style="font-size:11px;color:var(--muted);">Audit ref: ${data.integrity_audit.decision_hash.slice(0, 12)}…</span>` : ""}
     </div>
     ${
       data.claim_first_readiness?.plain_language_exclusions_top3
         ? `<div class="sub-section" style="margin-top:10px;">
-            <h4>Top 3 Plain-Language Exclusions (Disclosed BEFORE Bind)</h4>
+            <h4>Top 3 Exclusions Read Aloud Before Buying</h4>
             <ul class="clean-list" style="margin-top:4px;">
-              ${data.claim_first_readiness.plain_language_exclusions_top3.map((e) => `<li>${e}</li>`).join("")}
+              ${data.claim_first_readiness.plain_language_exclusions_top3.map((e) => `<li>${stripMd(e)}</li>`).join("")}
             </ul>
           </div>`
         : ""
     }
   `;
 
-  qs("dpdpAuditValue").textContent = `Consent verified · Scrubbed: ${(data.dpdp_audit.pii_masked_before_inference || []).join(", ")}`;
+  const maskedList = data.dpdp_audit.pii_masked_before_inference || [];
+  const piiText = maskedList.length && maskedList[0] !== "None detected" ? `Hidden: ${maskedList.join(", ")}` : "No personal IDs found (auto-masked when present)";
+  qs("dpdpAuditValue").textContent = `Consent verified · ${piiText}`;
 }
 
 function renderClaimTelemetry(data) {
   const c = data.claim_assessment;
   const meta = data.inference_meta;
-  qs("telemetryTitle").textContent = "AI Instant Claims Triage & Fraud Audit";
+  qs("telemetryTitle").textContent = "Claim Review & Payout Summary";
   qs("modelPill").textContent = `${meta.provider} · ${meta.model}`;
   qs("telemetryEmpty").classList.add("hidden");
 
@@ -505,34 +543,34 @@ function renderClaimTelemetry(data) {
   container.innerHTML = `
     <div class="telemetry-metrics">
       <div class="metric-tile">
-        <span>Triage Status</span>
-        <strong>${c.triage_decision}</strong>
+        <span>Status</span>
+        <strong>${humanize(c.triage_decision)}</strong>
       </div>
       <div class="metric-tile">
         <span>Estimated Damage</span>
         <strong>${inr(c.estimated_loss_inr)}</strong>
       </div>
       <div class="metric-tile">
-        <span>Fast-Track Payout</span>
+        <span>Instant Payout Cap</span>
         <strong>${inr(c.recommended_fast_track_payout_inr)}</strong>
       </div>
     </div>
 
     <div class="detail-split">
       <div class="sub-section">
-        <h4>Visual Damage Findings</h4>
+        <h4>What the Photo Shows</h4>
         <ul class="clean-list" style="margin-top:0;">
-          ${(c.visual_findings || []).map((f) => `<li>${f}</li>`).join("")}
+          ${(c.visual_findings || []).map((f) => `<li>${stripMd(f)}</li>`).join("")}
         </ul>
       </div>
       <div class="sub-section">
-        <h4>Fraud &amp; Consistency Checks</h4>
+        <h4>Consistency &amp; Fraud Checks</h4>
         ${(c.fraud_and_consistency_checks || [])
           .map(
             (chk) => `
           <div class="hazard-row">
-            <div><span class="sev-pill ${chk.status === "PASS" ? "sev-low" : "sev-medium"}">${chk.status}</span><strong>${chk.check}</strong></div>
-            <div style="color:var(--text-soft);margin-top:2px;">${chk.note}</div>
+            <div><span class="sev-pill ${chk.status === "PASS" ? "sev-low" : "sev-medium"}">${chk.status}</span><strong>${stripMd(chk.check)}</strong></div>
+            <div style="color:var(--text-soft);margin-top:2px;">${stripMd(chk.note)}</div>
           </div>
         `
           )
@@ -541,22 +579,25 @@ function renderClaimTelemetry(data) {
     </div>
 
     <div class="proof-banner">
-      <strong>TPA Packet Summary:</strong> ${c.tpa_summary}
-      ${data.guardrail_audit?.corroboration ? `<br/><strong>Corroboration Score:</strong> ${data.guardrail_audit.corroboration.corroboration_score_0_to_100}/100 · Window: ${data.guardrail_audit.corroboration.temporal_context.window} · AI access: ${data.guardrail_audit.corroboration.ai_write_access}` : ""}
-      ${data.claim_preflight ? `<br/><strong>Pre-Submit Check:</strong> ${data.claim_preflight.claimability_score_0_to_100}/100 (${data.claim_preflight.preflight_status})` : ""}
-      ${data.integrity_audit ? `<br/><span class="mono" style="font-size:11px;">Audit ref: ${data.integrity_audit.decision_hash.slice(0, 12)}…</span>` : ""}
+      <strong>Insurer Summary:</strong> ${stripMd(c.tpa_summary)}
+      ${data.guardrail_audit?.corroboration ? `<br/><strong>Evidence Match:</strong> ${data.guardrail_audit.corroboration.corroboration_score_0_to_100}/100 · ${humanize(data.guardrail_audit.corroboration.temporal_context.window)} · AI mode: ${humanize(data.guardrail_audit.corroboration.ai_write_access)}` : ""}
+      ${data.claim_preflight ? `<br/><strong>Pre-Submit Check:</strong> ${data.claim_preflight.claimability_score_0_to_100}/100 (${humanize(data.claim_preflight.preflight_status)})` : ""}
+      ${data.integrity_audit ? `<br/><span class="mono" style="font-size:11px;color:var(--muted);">Audit ref: ${data.integrity_audit.decision_hash.slice(0, 12)}…</span>` : ""}
     </div>
   `;
 
-  qs("dpdpAuditValue").textContent = `Claim PII scrubbed: ${(data.dpdp_audit.pii_masked_before_inference || []).join(", ")}`;
+  const maskedList = data.dpdp_audit.pii_masked_before_inference || [];
+  const piiText = maskedList.length && maskedList[0] !== "None detected" ? `Hidden: ${maskedList.join(", ")}` : "No personal IDs found";
+  qs("dpdpAuditValue").textContent = `Claim privacy check complete · ${piiText}`;
 }
 
 function updateSoundbox(text, lang, isAi = true, romanized = "") {
   resetSoundboxAudio();
-  state.lastSoundboxText = text;
-  state.lastRomanizedText = romanized || "";
+  const clean = stripMd(text);
+  state.lastSoundboxText = clean;
+  state.lastRomanizedText = stripMd(romanized || "");
   state.hasAiSoundboxOutput = isAi;
-  qs("soundboxScript").textContent = text;
+  qs("soundboxScript").textContent = clean;
   qs("sbLangPill").textContent = `Language: ${LANG_LABELS[lang] || lang}`;
   qs("sbAudioStatus").textContent = "Ready to play";
 }

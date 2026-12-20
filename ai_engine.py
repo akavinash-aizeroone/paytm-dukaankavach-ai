@@ -459,6 +459,15 @@ async def run_shop_underwriting(
 
     ai_result, meta = await _call_mistral_chat(messages, model=VISION_MODEL, temperature=0.2, max_tokens=1100)
     quote = compute_regulated_quote(ai_result, daily_avg_upi_inr=daily_avg_upi_inr, restock_surge_inr=restock_surge_inr)
+    # Keep Soundbox voice pitch 100% consistent with the regulated quote math (never hallucinate a different daily rate).
+    ai_result["soundbox_vernacular_pitch"] = (
+        f"Namaste! Your shop, stock, and Soundbox are quoted for ₹{quote['sum_insured_breakdown_inr']['total']:,} "
+        f"cover at ₹{quote['daily_micro_deduction_inr']} per active UPI day. "
+        "Please review the top 3 exclusions before activating."
+    ) if language == "en" else (
+        f"{ai_result.get('soundbox_vernacular_pitch', '').replace('**', '').replace('*', '').strip()} "
+        f"(₹{quote['daily_micro_deduction_inr']}/active day · ₹{quote['sum_insured_breakdown_inr']['total']:,} cover)"
+    )
     image_sha256 = compute_image_sha256(image_bytes)
     temporal_ctx = detect_temporal_context(sanitized_note, imd_alert)
     clarifying = build_clarifying_question(ai_result, imd_alert=imd_alert)
@@ -704,8 +713,27 @@ async def assess_claim(
         temporal_context=temporal_ctx,
     )
     # Enforce deterministic control-plane decision & payout cap over AI suggestion
+    original_payout = parsed.get("recommended_fast_track_payout_inr")
     parsed["triage_decision"] = guardrail["final_triage_decision"]
     parsed["recommended_fast_track_payout_inr"] = guardrail["safe_payout_inr"]
+    if guardrail["safe_payout_inr"] != original_payout or replay_check.get("is_duplicate_replay"):
+        if replay_check.get("is_duplicate_replay"):
+            parsed["merchant_voice_confirmation"] = (
+                "We noticed this photo was submitted earlier. Your claim is routed for manual review before any payout."
+            )
+            parsed["tpa_summary"] = (
+                f"Duplicate-photo check triggered ({replay_check.get('reason', 'image reused')}). "
+                "Instant payout locked at ₹0 pending manual review."
+            )
+        elif guardrail["final_triage_decision"] == "SURVEYOR_VIDEO_VERIFY":
+            parsed["merchant_voice_confirmation"] = (
+                f"We received your damage report. Up to ₹{guardrail['safe_payout_inr']:,} is eligible for fast-track review; "
+                "higher amounts move to a quick video survey."
+            )
+            parsed["tpa_summary"] = (
+                f"Estimated damage ₹{int(parsed.get('estimated_loss_inr') or 0):,} exceeds the ₹25,000 instant-payout cap. "
+                f"Capped at ₹{guardrail['safe_payout_inr']:,} pending video survey for balance."
+            )
     decision_hash = build_decision_hash({
         "stage": "claim_assess",
         "merchant_id": merchant_id,
