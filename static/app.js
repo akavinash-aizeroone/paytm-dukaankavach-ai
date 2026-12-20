@@ -552,6 +552,7 @@ function renderClaimTelemetry(data) {
 }
 
 function updateSoundbox(text, lang, isAi = true, romanized = "") {
+  resetSoundboxAudio();
   state.lastSoundboxText = text;
   state.lastRomanizedText = romanized || "";
   state.hasAiSoundboxOutput = isAi;
@@ -594,6 +595,55 @@ async function handleLanguageChange(newLang) {
   }
 }
 
+function setPlayBtnState(mode) {
+  const btn = qs("playSoundboxBtn");
+  if (!btn) return;
+  if (mode === "loading") {
+    btn.textContent = "Loading…";
+    btn.setAttribute("aria-pressed", "true");
+  } else if (mode === "playing") {
+    btn.textContent = "Pause";
+    btn.setAttribute("aria-pressed", "true");
+  } else if (mode === "paused") {
+    btn.textContent = "Resume";
+    btn.setAttribute("aria-pressed", "false");
+  } else {
+    btn.textContent = "Play Voice";
+    btn.setAttribute("aria-pressed", "false");
+  }
+}
+
+function resetSoundboxAudio() {
+  state.sbRequestId = (state.sbRequestId || 0) + 1;
+  if (state.sbAudio) {
+    try {
+      state.sbAudio.pause();
+      state.sbAudio.onended = null;
+      state.sbAudio.onerror = null;
+    } catch {
+      // ignore
+    }
+    state.sbAudio = null;
+  }
+  if (state.sbAudioUrl) {
+    URL.revokeObjectURL(state.sbAudioUrl);
+    state.sbAudioUrl = null;
+  }
+  state.sbAudioKey = null;
+  state.sbAudioLabel = "";
+  state.sbSpeechActive = false;
+  if ("speechSynthesis" in window) {
+    try {
+      window.speechSynthesis.cancel();
+    } catch {
+      // ignore
+    }
+  }
+  const device = qs("soundboxDevice");
+  if (device) device.classList.remove("speaking");
+  setPlayBtnState("idle");
+}
+
 async function playSoundbox() {
   const text = state.lastSoundboxText || qs("soundboxScript").textContent;
   const lang = qs("languageSelect").value;
@@ -601,8 +651,59 @@ async function playSoundbox() {
   const status = qs("sbAudioStatus");
   if (!text) return;
 
+  const key = `${lang}::${text}`;
+
+  // Handle browser speechSynthesis fallback toggle
+  if (state.sbSpeechActive && "speechSynthesis" in window) {
+    if (window.speechSynthesis.speaking && !window.speechSynthesis.paused) {
+      window.speechSynthesis.pause();
+      device.classList.remove("speaking");
+      status.textContent = "Paused";
+      setPlayBtnState("paused");
+      return;
+    }
+    if (window.speechSynthesis.paused) {
+      window.speechSynthesis.resume();
+      device.classList.add("speaking");
+      status.textContent = "Speaking via Browser";
+      setPlayBtnState("playing");
+      return;
+    }
+  }
+
+  // Handle HTML Audio play / pause / resume toggle
+  if (state.sbAudio && state.sbAudioKey === key) {
+    if (!state.sbAudio.paused && !state.sbAudio.ended) {
+      state.sbAudio.pause();
+      device.classList.remove("speaking");
+      status.textContent = `Paused · ${state.sbAudioLabel || "Local Neural TTS"}`;
+      setPlayBtnState("paused");
+      return;
+    }
+    try {
+      if (state.sbAudio.ended) state.sbAudio.currentTime = 0;
+      await state.sbAudio.play();
+      device.classList.add("speaking");
+      status.textContent = `Speaking via ${state.sbAudioLabel || "Local Neural TTS"}`;
+      setPlayBtnState("playing");
+      return;
+    } catch {
+      resetSoundboxAudio();
+    }
+  }
+
+  // Cancel any in-flight load if clicked while loading
+  if (qs("playSoundboxBtn")?.textContent === "Loading…") {
+    resetSoundboxAudio();
+    status.textContent = "Cancelled";
+    return;
+  }
+
+  resetSoundboxAudio();
+  const reqId = state.sbRequestId;
   device.classList.add("speaking");
   status.textContent = "Generating local neural voice...";
+  setPlayBtnState("loading");
 
   try {
     const res = await fetch("/api/soundbox-tts", {
@@ -610,25 +711,37 @@ async function playSoundbox() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ text, language: lang }),
     });
+    if (reqId !== state.sbRequestId) return;
     if (!res.ok) throw new Error("TTS failed");
     const provider = res.headers.get("X-TTS-Provider") || "Local Neural TTS";
     const model = res.headers.get("X-TTS-Model") || "";
+    const label = `${provider}${model ? ` · ${model}` : ""}`;
     const blob = await res.blob();
+    if (reqId !== state.sbRequestId) return;
     const audioUrl = URL.createObjectURL(blob);
     const audio = new Audio(audioUrl);
-    status.textContent = `Speaking via ${provider}${model ? ` · ${model}` : ""}`;
+    state.sbAudio = audio;
+    state.sbAudioUrl = audioUrl;
+    state.sbAudioKey = key;
+    state.sbAudioLabel = label;
     audio.onended = () => {
+      if (reqId !== state.sbRequestId) return;
       device.classList.remove("speaking");
-      status.textContent = `Played via ${provider}${model ? ` · ${model}` : ""}`;
-      URL.revokeObjectURL(audioUrl);
+      status.textContent = `Played via ${label}`;
+      setPlayBtnState("idle");
     };
     audio.onerror = () => {
-      URL.revokeObjectURL(audioUrl);
+      if (reqId !== state.sbRequestId) return;
+      resetSoundboxAudio();
       playBrowserSpeechFallback(text, lang, device, status);
     };
+    status.textContent = `Speaking via ${label}`;
+    setPlayBtnState("playing");
     await audio.play();
     return;
   } catch {
+    if (reqId !== state.sbRequestId) return;
+    resetSoundboxAudio();
     playBrowserSpeechFallback(text, lang, device, status);
   }
 }
@@ -645,14 +758,21 @@ function playBrowserSpeechFallback(text, lang, device, status) {
       if (exactVoice) utter.voice = exactVoice;
       utter.lang = exactVoice ? exactVoice.lang : SPEECH_LOCALES[lang] || "en-IN";
       utter.rate = 0.96;
+      state.sbSpeechActive = true;
+      setPlayBtnState("playing");
+      device.classList.add("speaking");
       utter.onend = () => {
+        state.sbSpeechActive = false;
         device.classList.remove("speaking");
+        setPlayBtnState("idle");
         status.textContent = exactVoice
           ? `Played via Browser (${exactVoice.lang})`
           : `Played via Browser (${LANG_LABELS[lang] || lang})`;
       };
       utter.onerror = () => {
+        state.sbSpeechActive = false;
         device.classList.remove("speaking");
+        setPlayBtnState("idle");
         status.textContent = "Audio playback unavailable";
       };
       window.speechSynthesis.speak(utter);
@@ -661,7 +781,9 @@ function playBrowserSpeechFallback(text, lang, device, status) {
       // fall through
     }
   }
+  state.sbSpeechActive = false;
   device.classList.remove("speaking");
+  setPlayBtnState("idle");
   status.textContent = "Audio playback unavailable";
 }
 
