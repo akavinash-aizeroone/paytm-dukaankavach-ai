@@ -20,7 +20,7 @@ node --check static/app.js                # UI syntax check
 | Screenshot shows `> ₹25,000` instant payout | Contradicts pitch & fraud-cap design | Re-capture live screenshot after fixing rule layer |
 | Residual `DukaanKavach` brand string in UI / PDFs | Looks rushed / inconsistent in front of reviewers | Fix via `EV-BRAND-01` and rebuild affected PDF |
 | Unattributed statistic (missing quarter or source) | Hurts PM credibility during Q&A | Label as *Verified (source + date)*, *Illustrative*, or *Simulated* |
-| Raw backend enum (`FIRE_NUDGE`, `SHA-256`) on merchant card | Clutters user flow & reads like AI/dev slop | Map through `humanize()` in `app.js` |
+| Raw backend enum (`FIRE_NUDGE`, `SHA-256`) on merchant card | Clutters merchant UI with internal identifiers | Map through `humanize()` in `app.js` |
 | External PII leak before AI call | DPDP Act 2023 violation | Block in `mask_pii()` and add case to `golden_eval_cases.json` |
 | Off-brand gradients / glow / fake Paytm logo | Breaks Paytm brand kit | Restore `#002970`, `#00BAF2`, `#FFFFFF` + official SVGs |
 | Duplicate damage photo passes unnoticed | Fraud-ring leakage | Verify `graph_store.py` 2-hop `USES_PHOTO` query catches it |

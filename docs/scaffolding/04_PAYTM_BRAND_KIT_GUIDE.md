@@ -19,5 +19,5 @@ All Paytm KoshGuard visual assets (web UI, `submission-pack.html`, One-Page Pitc
 
 ## 3. Typography & Layout Rules
 - **Font stack:** Clean grotesque sans-serif matching Paytm's digital interfaces (`-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "Helvetica Neue", sans-serif`), `font-variant-numeric: tabular-nums` for all ₹ amounts and KPIs.
-- **No off-brand slop:** No purple/pink gradients, no radial glow orbs, no heavy glassmorphism blur bars, no thick accent borders on rounded corners.
+- **Visual discipline:** No purple/pink gradients, no radial glow orbs, no heavy glassmorphism blur bars, no thick accent borders on rounded corners.
 - **Voice:** Calm, trustworthy, plain-spoken Indian fintech English — written for a busy shopkeeper and reviewed by a Paytm Product Manager.

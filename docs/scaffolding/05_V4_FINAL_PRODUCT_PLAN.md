@@ -1,6 +1,6 @@
 # Paytm KoshGuard v4.0.0 — Final Product & Eval-Driven Build Plan
 
-*Phase 2 ("Lenskart Prompt 2"): Turning the 9-track guiding eval scaffold into a self-explaining, interactive platform where every decision, safety rule, data source, and business term explains itself visually.*
+*Phase 2 Product Plan: Turning the 9-track guiding eval scaffold into an interactive platform covering every core decision, safety rule, data source, and business workflow.*
 
 ## 1. Core Goal
 A judge, recruiter, or first-time presenter with **zero insurance or AI background** must be able to open Paytm KoshGuard and understand the **entire product end-to-end in under 3 minutes** without asking a single clarifying question.
@@ -11,9 +11,9 @@ A judge, recruiter, or first-time presenter with **zero insurance or AI backgrou
 3. **3-Tab Self-Explaining Platform (`static/index.html` + `app.js`):**
    - **Live Prototype:** Interactive Paytm for Business merchant flow + Soundbox local neural voice (6 languages, Play/Pause/Resume) + Multi-Angle Inventory, Check-In, Opt-In Camera, Shop History, Knowledge Graph, and Safety Checks.
    - **Evals & Safety (9/9):** Visual green/red scoreboard with 1-click **"Re-run All 9 Evals Live"**, authoritative data cards, and dual-mode Neo4j graph summary.
-   - **How It Works & Pilot:** 6-step layman flowchart, 5-box AI/Rules/Graph/Voice diagram, **8-Term Plain-English Glossary**, **6 Tough Judge Questions (2-sentence answers)**, 45-day pilot gates, and link to interactive Clause F guide (`why-policies-fail.html`).
-4. **1-Click Guided Demo Mode (`Start Guided Demo`):** Walks through the entire product story step-by-step with a plain-English narrator strip at the top (*Next → / Exit*) so presenting requires zero memorization.
-5. **Submission Hub Sync (`submission-pack.html`):** Mirrors the 9/9 eval visual table, plain-English glossary, and Q&A cheat sheet for offline presentation.
+   - **How It Works & Pilot:** 6-step lifecycle flowchart, 5-box AI/Rules/Graph/Voice diagram, **Key Terms**, **Common Questions**, 45-day pilot gates, and link to interactive Clause F guide (`why-policies-fail.html`).
+4. **1-Click Guided Demo Mode (`Start Guided Demo`):** Walks through the end-to-end product flow step by step with a top navigation strip (*Next → / Exit*).
+5. **Submission Hub Sync (`submission-pack.html`):** Mirrors the 9/9 eval table, key terms, and Q&A summary.
 
 ## 3. Production Roadmap (Post-Hackathon)
 - Connect live **Neo4j Aura** cluster (`NEO4J_URI`) with indexed constraints + automated backup.

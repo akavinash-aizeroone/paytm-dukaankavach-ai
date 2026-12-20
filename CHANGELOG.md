@@ -6,13 +6,13 @@
   - Added `POST /api/lifecycle/run` and `GET /api/lifecycle/certificate/{merchant_id}` (rejects live camera without face blur with `HTTP 400`).
   - Added 1-click **Run Full Shop Journey** button inside the UI displaying all 6 plain-English steps, sample 7-day auto-deduct ledger, claim math, and written certificate.
   - Added `test_atomic_lifecycle_and_certificate_endpoints` (19/19 offline tests passing, 9/9 evals passing).
-- **Dedicated Zero-Jargon Plain-English Pack (`simple-pack/` & `../koshguard-simple-pack/`):**
+- **Product Overview Pack (`simple-pack/`):**
   - Self-contained Paytm-branded bundle with **0 banned jargon terms** verified by automated scan: visual hub (`index.html`), exact 1-page A4 summary PDF, exact 7-slide deck PDF, interactive visual guide with live 85% Rule Calculator (`03_HOW_IT_WORKS_VISUAL.html`), 10-question cheat sheet, and clearly labeled facts/estimates table.
 
 ## v4.0.0 — 2026-12-20
 - **Self-Explaining Platform & Live 9/9 Eval Scoreboard:**
   - Added `GET /api/evals` (live structured execution of all 9 eval tracks with plain-English explanations) and `GET /api/data-sources` (ERA5 2025 monsoon data, IRDAI *Bharat Sookshma* rules, NPCI UPI FY26, One97 Q4 FY26 `1.51 Cr` devices).
-  - Upgraded UI to 3 tabs: **Live Prototype**, **Evals & Safety (9/9)** (visual green scoreboard + authoritative data tiles), and **How It Works & Q&A** (layman SVG diagrams + 8-term Glossary + 6 short judge Q&A answers).
+  - Upgraded UI to 3 tabs: **Live Prototype**, **Evals & Safety (9/9)** (live scoreboard + authoritative data tiles), and **How It Works & Q&A** (system diagrams + Key Terms + FAQ).
   - Added 1-click **Start Guided Demo** narrator bar walking step-by-step through the full product story automatically.
   - Mirrored 9/9 eval scoreboard, 8-term glossary, and 6-question cheat sheet into `submission-pack.html`.
   - Saved Phase 2 final product plan in `docs/scaffolding/05_V4_FINAL_PRODUCT_PLAN.md`.
@@ -36,7 +36,7 @@
   - Tracks `Merchant → Device / Pincode ← WeatherEvent`, `BaselinePhoto`, `Alert`, `Policy → Exclusion`, and `Claim → PhotoHash`.
   - Connects live to Neo4j Bolt when `NEO4J_URI` is reachable (`:KG_*` labels) and falls back cleanly to a persistent SQLite property graph (`data/koshguard_graph.db`) with 2-hop cross-merchant duplicate-photo fraud-ring detection and Cypher export.
   - Added `GET /api/graph-summary`, `GET /api/graph-fraud-check/{photo_sha256}`, `GET /api/graph-cypher`, and UI **Knowledge Graph** audit button.
-- **Lenskart-Style Eval & Guiding Scaffold (`docs/scaffolding/` + `evals/run_evals.py`):**
+- **9-Track Eval & Guiding Scaffold (`docs/scaffolding/` + `evals/run_evals.py`):**
   - Added Data Requirements, Phase 1 Evals & Guiding Scaffold, Phase 2 On-Track Verification Matrix, and Paytm Brand Kit Guide.
   - Added automated 8-track eval harness (`EV-DATA-01` through `EV-BRAND-01`).
 
@@ -103,4 +103,4 @@ Upgrades the submitted Theme 4 product with a **Claim-First Zero-Rejection Moat*
 - Automated tests: `pytest -v` expanded from 7 → **13 passing tests (`0.24s`)**.
 
 ## v1.0.0 — 2026-12-16
-- Initial Stage-1 submission release (`211adac`) and slop cleanup (`461f39d`): FastAPI prototype, multimodal vision underwriting, DPDP `403` consent gate + PII masking, deterministic tariff mapper, 6-language Soundbox localization, case study, and pitch PDFs.
+- Initial Stage-1 submission release (`211adac`) and copy cleanup (`461f39d`): FastAPI prototype, multimodal vision underwriting, DPDP `403` consent gate + PII masking, deterministic tariff mapper, 6-language Soundbox localization, case study, and pitch PDFs.
