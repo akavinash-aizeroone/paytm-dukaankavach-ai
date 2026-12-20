@@ -25,6 +25,13 @@ from lifecycle_engine import (
     generate_proactive_alerts,
 )
 
+DEMO_KIRANA_ANGLES: list[dict[str, str]] = [
+    {"angle": "front_counter", "label": "Front & Counter", "path": "static/assets/samples/demo_kirana/01_front_counter.jpg"},
+    {"angle": "left_shelves", "label": "Left Stock Aisles", "path": "static/assets/samples/demo_kirana/02_left_shelves.jpg"},
+    {"angle": "backroom_storage", "label": "Backroom & Fridge", "path": "static/assets/samples/demo_kirana/03_backroom_storage.jpg"},
+    {"angle": "electrical_safety", "label": "Electrical & Safety", "path": "static/assets/samples/demo_kirana/04_electrical_safety.jpg"},
+]
+
 BASE_DIR = Path(__file__).resolve().parent
 CERTIFICATES: dict[str, dict[str, Any]] = {}
 
@@ -100,6 +107,8 @@ def run_atomic_lifecycle(
     hazard_fixed: bool = True,
     claim_loss_inr: int = 40000,
     base_daily_inr: int = 14,
+    vision_result: dict[str, Any] | None = None,
+    claim_ai_result: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Execute and record the entire atomic lifecycle for one shop from registration to written claim decision."""
     if live_camera_opt_in and not privacy_face_blur:
@@ -119,14 +128,24 @@ def run_atomic_lifecycle(
     steps: list[dict[str, Any]] = []
 
     # 1. Multi-angle shop registration photos -> full product list saved in graph
-    inv = aggregate_multi_angle_inventory(merchant_id)
+    custom_products = None
+    custom_angles = None
+    if vision_result:
+        ext = vision_result.get("extraction", {})
+        custom_products = ext.get("products") or None
+        custom_angles = [a["angle"] for a in (vision_result.get("angle_hashes") or [])] or None
+        if vision_result.get("regulated_quote", {}).get("daily_micro_deduction_inr"):
+            base_daily_inr = int(vision_result["regulated_quote"]["daily_micro_deduction_inr"])
+
+    inv = aggregate_multi_angle_inventory(merchant_id, angles_submitted=custom_angles, custom_products=custom_products)
     graph.record_multi_angle_inventory(merchant_id, inv["products"], inv["angles_submitted"])
+    ai_tag = " (Live Vision AI)" if vision_result else ""
     steps.append({
         "step": 1,
         "state": "PHOTOS_VERIFIED",
-        "title": "Shop Photos Checked From Multiple Angles",
+        "title": f"Shop Photos Checked From Multiple Angles{ai_tag}",
         "plain_summary": f"Checked {len(inv['angles_submitted'])} shop angles and mapped {inv['product_groups_count']} product groups worth about ₹{inv['estimated_total_inventory_inr']:,}.",
-        "why_it_matters": "Saves time over long forms and proves your goods existed before any damage.",
+        "why_it_matters": "Replaces long inventory forms and proves your goods existed before any damage.",
     })
 
     # 2. Combine Paytm daily sales + insurer basic facts + check 85% cover rule
@@ -207,7 +226,15 @@ def run_atomic_lifecycle(
     })
 
     # 6. Claim check -> 2-hop fraud check -> honest written decision certificate
-    claim_photo_hash = compute_image_sha256(f"{merchant_id}:claim:{policy_number}:{claim_loss_inr}".encode())
+    if claim_ai_result:
+        ca = claim_ai_result.get("claim_assessment", {})
+        claim_loss_inr = max(0, int(ca.get("estimated_loss_inr") or claim_loss_inr))
+        claim_photo_hash = (
+            claim_ai_result.get("integrity_audit", {}).get("image_sha256")
+            or compute_image_sha256(f"{merchant_id}:claim:{policy_number}:{claim_loss_inr}".encode())
+        )
+    else:
+        claim_photo_hash = compute_image_sha256(f"{merchant_id}:claim:{policy_number}:{claim_loss_inr}".encode())
     excess = 5000
     after_excess = max(0, claim_loss_inr - excess)
     fast_track_eligible = min(after_excess, FAST_TRACK_PAYOUT_CAP_INR)
@@ -232,7 +259,7 @@ def run_atomic_lifecycle(
     steps.append({
         "step": 6,
         "state": "CLAIM_DECIDED",
-        "title": "Written Claim Decision & Appeal Path",
+        "title": "Written Claim Decision & Appeal Path" + (" (Live Vision AI)" if claim_ai_result else ""),
         "plain_summary": voice_msg,
         "why_it_matters": "Every claim gets a clear written reason, exact payout math, and zero silent refusals.",
     })
@@ -270,6 +297,11 @@ def run_atomic_lifecycle(
     return {
         "merchant_id": merchant_id,
         "lifecycle_complete": True,
+        "ai_powered": bool(vision_result),
+        "vision_extraction": vision_result.get("extraction") if vision_result else None,
+        "vision_angle_hashes": vision_result.get("angle_hashes") if vision_result else None,
+        "vision_inference_meta": vision_result.get("inference_meta") if vision_result else None,
+        "claim_ai_summary": claim_ai_result.get("claim_assessment") if claim_ai_result else None,
         "steps": steps,
         "inventory": inv,
         "underinsurance_check": topup,

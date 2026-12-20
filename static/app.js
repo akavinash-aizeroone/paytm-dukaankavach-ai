@@ -1022,9 +1022,16 @@ async function runGuardProofPanel(mode) {
       const ledgerHtml = (led.entries || [])
         .map((e) => `D${e.day}: ₹${e.upi_sales_inr.toLocaleString("en-IN")} sales → <strong>₹${e.deducted_inr}</strong>`)
         .join(" · ");
+      const invProducts = data.inventory?.products || [];
+      const productsHtml = invProducts
+        .map((p) => `• <strong>${p.sku_group}</strong> — ${p.qty_est} × ${inr(p.unit_val_inr)} = <strong>${inr((p.qty_est || 1) * (p.unit_val_inr || 0))}</strong> (${p.elevation_in ?? "?"}" off floor · ${humanize(p.angle || "shop")})`)
+        .join("<br/>");
       box.innerHTML =
         `<strong>Complete 6-Step Shop Journey · ${cert.certificate_id}</strong>` +
         stepsHtml +
+        (invProducts.length
+          ? `<div style="margin-top:8px;padding-top:6px;border-top:1px solid #d7e3f4;"><strong>All Recognized Products (${invProducts.length} groups · ${inr(data.inventory?.estimated_total_inventory_inr || 0)} est.):</strong><br/>${productsHtml}</div>`
+          : "") +
         `<div style="margin-top:8px;padding-top:6px;border-top:1px solid #d7e3f4;">` +
         `<strong>Sample 7-Day Auto-Deduct Ledger:</strong> ${ledgerHtml}<br/>` +
         `<em>Charged ${led.days_charged}/${led.days_tracked} days (₹${led.total_deducted_inr} total; ₹0 on ${led.days_free} slow/closed days)</em>` +
@@ -1048,6 +1055,173 @@ async function runGuardProofPanel(mode) {
     }
   } catch (err) {
     box.textContent = `Check failed: ${err.message}`;
+  }
+}
+
+async function runLiveMultiAngleVision(customFiles = null) {
+  const out = qs("multiAngleAiOutput");
+  const pill = qs("multiAngleStatusPill");
+  const btn = qs("runLiveMultiAngleAiBtn");
+  if (!out || !btn) return;
+  out.classList.remove("hidden");
+  out.innerHTML = "<strong>Inspecting shop photos with Vision AI…</strong> Reading stock, shelf height, Soundbox/POS, electrical panel, and hazards.";
+  if (pill) pill.textContent = "Running Vision AI…";
+  btn.disabled = true;
+
+  try {
+    const s = state.currentScenario;
+    const fd = new FormData();
+    fd.append("dpdp_consent", String(qs("dpdpConsent")?.checked ?? true));
+    fd.append("merchant_id", s.id);
+    fd.append("language", state.language);
+    fd.append("daily_avg_upi_inr", String(s.daily_avg_upi_inr));
+    fd.append("imd_alert", (s.recent_events?.[0]?.imd_alert) || "");
+    if (customFiles && customFiles.length) {
+      const filesArr = Array.from(customFiles).slice(0, 5);
+      filesArr.forEach((f) => fd.append("images", f));
+      fd.append("use_demo_angles", "false");
+      const grid = qs("demoAngleGrid");
+      if (grid) {
+        grid.innerHTML = filesArr
+          .map((f, i) => `<figure style="margin:0;"><img src="${URL.createObjectURL(f)}" alt="Uploaded shop angle ${i + 1}" style="width:100%;height:78px;object-fit:cover;border-radius:8px;border:1px solid #d7e3f4;" /><figcaption style="font-size:11px;color:var(--text-soft);margin-top:3px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${i + 1}. ${f.name}</figcaption></figure>`)
+          .join("");
+      }
+    } else {
+      fd.append("use_demo_angles", "true");
+    }
+    const res = await fetch("/api/multi-angle-vision", { method: "POST", body: fd });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || "Multi-angle Vision AI failed");
+
+    const ext = data.extraction || {};
+    const sf = ext.safety_features || {};
+    const q = data.regulated_quote || {};
+    const meta = data.inference_meta || {};
+    if (pill) pill.textContent = `${meta.provider || "Vision AI"} · ${meta.model || ""}`.trim();
+
+    const safetyBadges = [
+      ["Soundbox/POS", sf.soundbox_pos_visible],
+      ["Metal Shutter", sf.metal_shutter_visible],
+      ["MCB Box", sf.mcb_box_visible],
+      ["Inverter UPS", sf.inverter_ups_visible],
+      ["Raised Pallets", sf.raised_pallets_visible],
+      ["Fire Extinguisher", sf.fire_extinguisher_visible],
+      ["CCTV", sf.cctv_visible],
+    ].map(([lbl, ok]) => `<span class="chip ${ok ? "success" : "muted"}" style="font-size:11px;padding:2px 7px;">${ok ? "✓" : "✗"} ${lbl}</span>`).join(" ");
+
+    const anglesHtml = (ext.angle_findings || [])
+      .map((a) => `<div style="margin-top:4px;"><strong>${a.label || humanize(a.angle)} (${a.clarity_score_0_to_10 ?? "-"}/10):</strong> ${a.summary}${a.hazard_flag ? ` <em style="color:var(--warn);">[${a.hazard_flag}]</em>` : ""}</div>`)
+      .join("");
+
+    const productsHtml = (ext.products || [])
+      .map((p) => `• <strong>${p.sku_group}</strong> — ${p.qty_est} × ${inr(p.unit_val_inr)} = <strong>${inr((p.qty_est || 1) * (p.unit_val_inr || 0))}</strong> (${p.elevation_in ?? "?"}" off floor · ${humanize(p.peril_risk || "general")})`)
+      .join("<br/>");
+
+    const hazardsHtml = (ext.detected_hazards || [])
+      .map((h) => `• <strong style="color:${h.severity === "high" ? "#b91c1c" : "var(--warn)"};">[${String(h.severity || "").toUpperCase()}] ${h.hazard}</strong> → ${h.mitigation_tip}`)
+      .join("<br/>");
+
+    out.innerHTML =
+      `<strong>${data.photos_inspected} Photos Analyzed by ${meta.provider || "Vision AI"} (${meta.model || "live"})</strong><br/>` +
+      `<span>Category: <strong>${ext.shop_category || "Retail"}</strong> · Est. Stock: <strong>${inr(ext.estimated_stock_value_inr || 0)}</strong> · Risk Score: <strong>${ext.risk_score_0_to_100 ?? "-"}/100</strong> · Recommended Cover: <strong>${inr(q.sum_insured_breakdown_inr?.total || 0)}</strong> at <strong>${inr(q.daily_micro_deduction_inr || 14)}/active day</strong></span>` +
+      `<div style="margin:6px 0;display:flex;flex-wrap:wrap;gap:4px;">${safetyBadges}</div>` +
+      `<div style="margin-top:6px;padding-top:6px;border-top:1px solid #d7e3f4;"><strong>Per-Angle Findings:</strong>${anglesHtml}</div>` +
+      `<div style="margin-top:6px;padding-top:6px;border-top:1px solid #d7e3f4;"><strong>Extracted Product Groups (${(ext.products || []).length}):</strong><br/>${productsHtml}</div>` +
+      (hazardsHtml ? `<div style="margin-top:6px;padding-top:6px;border-top:1px solid #d7e3f4;"><strong>Detected Hazards &amp; Fixes:</strong><br/>${hazardsHtml}</div>` : "") +
+      (ext.follow_up_question ? `<div style="margin-top:6px;"><strong>1 Quick Follow-Up:</strong> ${ext.follow_up_question}</div>` : "");
+
+    // Auto-populate the left phone's Quote tab & 1-Tap Bind button from these multi-angle photos
+    if (q.sum_insured_breakdown_inr) {
+      const quotePayload = {
+        merchant_id: data.merchant_id,
+        regulated_quote: q,
+        ai_assessment: {
+          shop_category: ext.shop_category || "Kirana & Grocery",
+          risk_score_0_to_100: ext.risk_score_0_to_100 ?? 40,
+          estimated_stock_value_inr: ext.estimated_stock_value_inr || 0,
+          visible_assets: (ext.products || []).map((p) => p.sku_group),
+          detected_hazards: ext.detected_hazards || [],
+          soundbox_vernacular_pitch: ext.soundbox_summary_local || "",
+        },
+        inference_meta: meta,
+      };
+      state.activeQuote = quotePayload;
+      renderQuoteCard(quotePayload);
+      switchPhoneTab("underwrite");
+    }
+
+    if (ext.soundbox_summary_local) {
+      updateSoundbox(ext.soundbox_summary_local, state.language, true);
+    }
+  } catch (err) {
+    if (pill) pill.textContent = "Error";
+    out.textContent = `Vision AI error: ${err.message}`;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function runLiveLifecycleAi() {
+  const out = qs("multiAngleAiOutput");
+  const btn = qs("runLiveLifecycleAiBtn");
+  if (!out || !btn) return;
+  out.classList.remove("hidden");
+  out.innerHTML = "<strong>Running complete 6-step AI journey…</strong> Inspecting 4 shop photos, checking real 2025 rain data, building trust score, verifying damage photo, and issuing certificate.";
+  btn.disabled = true;
+  try {
+    const s = state.currentScenario;
+    const res = await fetch("/api/lifecycle/run", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        merchant_id: s.id,
+        language: state.language,
+        live_camera_opt_in: true,
+        privacy_face_blur: true,
+        hazard_fixed: true,
+        claim_loss_inr: 40000,
+        base_daily_inr: 14,
+        use_live_ai: true,
+        use_demo_angles: true,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || "AI lifecycle run failed");
+    const cert = data.certificate;
+    const led = data.daily_deduction_ledger;
+    const meta = data.vision_inference_meta || {};
+    const stepsHtml = (data.steps || []).map((st) => `<div style="margin-top:4px;"><strong>${st.step}. ${st.title}:</strong> ${st.plain_summary}</div>`).join("");
+    const invProducts = (data.inventory?.products || []);
+    const productsHtml = invProducts
+      .map((p) => `• <strong>${p.sku_group}</strong> — ${p.qty_est} × ${inr(p.unit_val_inr)} = <strong>${inr((p.qty_est || 1) * (p.unit_val_inr || 0))}</strong> (${p.elevation_in ?? "?"}" off floor · ${humanize(p.angle || "shop")} · ${humanize(p.peril_risk || "general")})`)
+      .join("<br/>");
+    const ext = data.vision_extraction || {};
+    const sf = ext.safety_features || {};
+    const safetyHtml = Object.keys(sf).length
+      ? `<div style="margin:6px 0;display:flex;flex-wrap:wrap;gap:4px;">` +
+        [["Soundbox/POS", sf.soundbox_pos_visible], ["Metal Shutter", sf.metal_shutter_visible], ["MCB Box", sf.mcb_box_visible], ["Inverter UPS", sf.inverter_ups_visible], ["Raised Pallets", sf.raised_pallets_visible], ["Fire Extinguisher", sf.fire_extinguisher_visible], ["CCTV", sf.cctv_visible]]
+          .map(([lbl, ok]) => `<span class="chip ${ok ? "success" : "muted"}" style="font-size:11px;padding:2px 7px;">${ok ? "✓" : "✗"} ${lbl}</span>`).join(" ") +
+        `</div>`
+      : "";
+    const hazardsHtml = (ext.detected_hazards || [])
+      .map((h) => `• <strong style="color:${h.severity === "high" ? "#b91c1c" : "var(--warn)"};">[${String(h.severity || "").toUpperCase()}] ${h.hazard}</strong> → ${h.mitigation_tip}`)
+      .join("<br/>");
+    out.innerHTML =
+      `<strong>Complete AI Journey · ${cert.certificate_id}</strong> ${data.ai_powered ? `<span class="chip success" style="font-size:11px;padding:1px 6px;">Live Vision AI · ${meta.provider || ""}</span>` : ""}` +
+      stepsHtml +
+      (invProducts.length
+        ? `<div style="margin-top:8px;padding-top:6px;border-top:1px solid #d7e3f4;"><strong>All Recognized Products (${invProducts.length} groups · ${inr(data.inventory?.estimated_total_inventory_inr || 0)} est.):</strong>${safetyHtml}<br/>${productsHtml}</div>`
+        : "") +
+      (hazardsHtml ? `<div style="margin-top:6px;padding-top:6px;border-top:1px solid #d7e3f4;"><strong>Hazards &amp; Fixes:</strong><br/>${hazardsHtml}</div>` : "") +
+      `<div style="margin-top:8px;padding-top:6px;border-top:1px solid #d7e3f4;"><strong>7-Day Billing:</strong> Charged ${led.days_charged}/${led.days_tracked} days (${inr(led.total_deducted_inr)} total; ₹0 on ${led.days_free} slow/closed days) · <strong>Trust Score:</strong> ${cert.trust_score}/100 (${cert.trust_tier}) · <strong>Rate:</strong> ${inr(cert.daily_rate_discounted_inr)}/active day (-${cert.discount_pct}%)</div>` +
+      `<div style="margin-top:4px;"><strong>Certificate:</strong> ${cert.policy_number} · Cover ${inr(cert.sum_insured_inr)} · Fast-Track Eligible ${inr(cert.claim_math.fast_track_payout_inr)} · Ref: <span class="mono">${cert.audit_ref}</span></div>`;
+    if (cert.voice_message_synced) {
+      updateSoundbox(cert.voice_message_synced, state.language, true);
+    }
+  } catch (err) {
+    out.textContent = `AI Journey error: ${err.message}`;
+  } finally {
+    btn.disabled = false;
   }
 }
 
@@ -1109,6 +1283,11 @@ function bindTopLevelEvents() {
   qs("optInCamBtn").addEventListener("click", () => runGuardProofPanel("camera"));
   qs("showHistoryBtn").addEventListener("click", () => runGuardProofPanel("history"));
   qs("runLifecycleBtn")?.addEventListener("click", () => runGuardProofPanel("lifecycle"));
+  qs("runLiveMultiAngleAiBtn")?.addEventListener("click", () => runLiveMultiAngleVision(null));
+  qs("multiAngleFilesInput")?.addEventListener("change", (e) => {
+    if (e.target.files?.length) runLiveMultiAngleVision(e.target.files);
+  });
+  qs("runLiveLifecycleAiBtn")?.addEventListener("click", runLiveLifecycleAi);
   qs("playSoundboxBtn").addEventListener("click", playSoundbox);
   qs("recordUnderwriteBtn").addEventListener("click", (e) => toggleRecording("merchantNote", e.currentTarget));
   qs("recordClaimBtn").addEventListener("click", (e) => toggleRecording("claimNote", e.currentTarget));

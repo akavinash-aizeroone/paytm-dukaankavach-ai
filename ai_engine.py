@@ -993,6 +993,149 @@ async def transcribe_voice_note(audio_bytes: bytes, filename: str, mime_type: st
     raise RuntimeError("Audio transcription failed across configured providers.")
 
 
+async def extract_multi_angle_shop_data(
+    photos: list[dict[str, Any]],
+    *,
+    language: str = "en",
+    daily_avg_upi_inr: int = 14800,
+    merchant_note: str = "",
+    imd_alert: str | None = None,
+) -> dict[str, Any]:
+    """Run real multi-image Vision AI across 1-5 shop photos to extract inventory, safety checks, and hazards.
+
+    Each item in `photos` must have: `angle` (str), `label` (str), `bytes` (bytes), `mime_type` (str).
+    Uses Google Gemini Vision (fast multi-image) with automatic Mistral Vision failover.
+    """
+    if not photos:
+        raise ValueError("At least one shop photo is required for multi-angle AI extraction.")
+
+    sanitized_note, masked_fields = mask_pii(merchant_note)
+    lang_desc = LANGUAGE_NAMES.get(language, "English")
+
+    angle_hashes: list[dict[str, Any]] = []
+    seen_hashes: set[str] = set()
+    duplicate_angles: list[str] = []
+    content_parts: list[dict[str, Any]] = []
+
+    angle_manifest_lines: list[str] = []
+    for idx, p in enumerate(photos[:5], start=1):
+        img_bytes: bytes = p["bytes"]
+        sha = compute_image_sha256(img_bytes)
+        is_dup = sha in seen_hashes
+        seen_hashes.add(sha)
+        if is_dup:
+            duplicate_angles.append(str(p["angle"]))
+        angle_hashes.append({
+            "angle": p["angle"],
+            "label": p.get("label", p["angle"]),
+            "sha256": sha,
+            "size_kb": round(len(img_bytes) / 1024, 1),
+            "duplicate_of_earlier_angle": is_dup,
+        })
+        angle_manifest_lines.append(f"Photo {idx}: angle='{p['angle']}' ({p.get('label', p['angle'])})")
+        content_parts.append({"type": "text", "text": f"[Photo {idx} — angle: {p['angle']} ({p.get('label', p['angle'])})]"})
+        content_parts.append({
+            "type": "image_url",
+            "image_url": encode_image_data_url(img_bytes, p.get("mime_type") or "image/jpeg"),
+        })
+
+    system_prompt = (
+        "You are Paytm KoshGuard's Multi-Angle Shop Vision AI Inspector for Indian small retail shops.\n"
+        "Carefully inspect ALL attached photos from different angles of the same shop.\n"
+        "Extract ONLY what is genuinely visible in each image. Do not invent unseen objects.\n"
+        "Return STRICT JSON with these exact keys:\n"
+        "{\n"
+        '  "shop_category": string (e.g. "Kirana & Grocery", "Pharmacy & Medical", "Mobile & Electronics"),\n'
+        '  "angle_findings": [\n'
+        '    {"angle": string, "label": string, "clarity_score_0_to_10": integer, "items_seen": [string], "summary": string, "hazard_flag": string}\n'
+        "  ],\n"
+        '  "products": [\n'
+        '    {"sku_group": string, "qty_est": integer, "unit_val_inr": integer, "angle": string, "elevation_in": integer, "peril_risk": "waterlogging"|"fire"|"short_circuit"|"dampness"|"power_surge"|"outage_spoilage"|"theft"|"impact", "confidence": "high"|"medium"|"low"}\n'
+        "  ],\n"
+        '  "safety_features": {\n'
+        '    "soundbox_pos_visible": boolean,\n'
+        '    "metal_shutter_visible": boolean,\n'
+        '    "mcb_box_visible": boolean,\n'
+        '    "fire_extinguisher_visible": boolean,\n'
+        '    "inverter_ups_visible": boolean,\n'
+        '    "raised_pallets_visible": boolean,\n'
+        '    "cctv_visible": boolean,\n'
+        '    "notes": string\n'
+        "  },\n"
+        '  "detected_hazards": [\n'
+        '    {"hazard": string, "severity": "low"|"medium"|"high", "angle": string, "mitigation_tip": string}\n'
+        "  ],\n"
+        '  "estimated_stock_value_inr": integer,\n'
+        '  "risk_score_0_to_100": integer,\n'
+        '  "recommended_riders": [string],\n'
+        '  "follow_up_question": string (one short practical question for anything not visible in the photos),\n'
+        '  "overall_summary": string (2 crisp factual sentences),\n'
+        '  "soundbox_summary_local": string (warm 1-2 sentence spoken summary in the requested language without markdown)\n'
+        "}\n"
+        "Include 4-7 distinct product groups summing reasonably close to estimated_stock_value_inr. Estimate elevation_in (inches above floor) honestly from the photo."
+    )
+
+    user_header = (
+        f"Inspect these {len(photos[:5])} shop photos:\n"
+        + "\n".join(angle_manifest_lines)
+        + f"\nLanguage for soundbox_summary_local: {lang_desc}"
+        + f"\nConsented Avg Daily UPI Turnover: ~₹{daily_avg_upi_inr:,}/day"
+        + f"\nActive Weather/Power Alert: {imd_alert or 'None active'}"
+        + f"\nMerchant Note (PII masked): {sanitized_note or 'None'}"
+    )
+    messages = [
+        {"role": "system", "content": system_prompt},
+        {"role": "user", "content": [{"type": "text", "text": user_header}, *content_parts]},
+    ]
+
+    parsed, meta = await _call_mistral_chat(
+        messages,
+        model=VISION_MODEL,
+        temperature=0.15,
+        max_tokens=1800,
+        preferred_override="gemini",
+    )
+
+    products = parsed.get("products") or []
+    computed_total = sum(
+        max(1, int(p.get("qty_est") or 1)) * max(0, int(p.get("unit_val_inr") or 0))
+        for p in products
+        if isinstance(p, dict)
+    )
+    est_stock = max(50000, int(parsed.get("estimated_stock_value_inr") or computed_total or 180000))
+    if computed_total >= 50000:
+        est_stock = computed_total
+    parsed["estimated_stock_value_inr"] = est_stock
+
+    quote = compute_regulated_quote(parsed, daily_avg_upi_inr=daily_avg_upi_inr, restock_surge_inr=0)
+    if isinstance(parsed.get("soundbox_summary_local"), str):
+        parsed["soundbox_summary_local"] = parsed["soundbox_summary_local"].replace("**", "").replace("*", "").strip()
+
+    # Keep spoken summary consistent with deterministic regulated quote
+    if language == "en":
+        parsed["soundbox_summary_local"] = (
+            f"Inspected {len(photos[:5])} shop photos and found {len(products)} stock groups worth about ₹{est_stock:,}. "
+            f"Recommended cover is ₹{quote['sum_insured_breakdown_inr']['total']:,} at ₹{quote['daily_micro_deduction_inr']} per active UPI day."
+        )
+    else:
+        parsed["soundbox_summary_local"] = (
+            f"{parsed.get('soundbox_summary_local', '')} "
+            f"(₹{quote['daily_micro_deduction_inr']}/active day · ₹{quote['sum_insured_breakdown_inr']['total']:,} cover)"
+        ).strip()
+
+    return {
+        "extraction": parsed,
+        "regulated_quote": quote,
+        "angle_hashes": angle_hashes,
+        "duplicate_angles_detected": duplicate_angles,
+        "dpdp_audit": {
+            "consent_verified": True,
+            "pii_masked_before_inference": masked_fields or ["None detected"],
+        },
+        "inference_meta": meta,
+    }
+
+
 def load_sample_image_bytes(relative_path: str) -> tuple[bytes, str]:
     base_dir = Path(__file__).resolve().parent
     clean_rel = relative_path.lstrip("/")

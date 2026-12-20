@@ -250,6 +250,43 @@
             </div>
           </div>
 
+          <div class="card telemetry-card" id="multiAngleDemoCard">
+            <div class="card-head-row">
+              <div>
+                <h3>Live Multi-Angle Shop Demo</h3>
+                <span class="sub-caption">4 real shop angles inspected by Vision AI for stock, safety checks &amp; hazards</span>
+              </div>
+              <span id="multiAngleStatusPill" class="chip mono">4 Demo Photos Ready</span>
+            </div>
+            <div id="demoAngleGrid" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:10px;">
+              <figure style="margin:0;">
+                <img src="/static/assets/samples/demo_kirana/01_front_counter.jpg" alt="Front counter and Soundbox" style="width:100%;height:78px;object-fit:cover;border-radius:8px;border:1px solid #d7e3f4;" />
+                <figcaption style="font-size:11px;color:var(--text-soft);margin-top:3px;font-weight:600;">1. Front Counter</figcaption>
+              </figure>
+              <figure style="margin:0;">
+                <img src="/static/assets/samples/demo_kirana/02_left_shelves.jpg" alt="Left stock shelves" style="width:100%;height:78px;object-fit:cover;border-radius:8px;border:1px solid #d7e3f4;" />
+                <figcaption style="font-size:11px;color:var(--text-soft);margin-top:3px;font-weight:600;">2. Stock Aisles</figcaption>
+              </figure>
+              <figure style="margin:0;">
+                <img src="/static/assets/samples/demo_kirana/03_backroom_storage.jpg" alt="Backroom sacks and fridge" style="width:100%;height:78px;object-fit:cover;border-radius:8px;border:1px solid #d7e3f4;" />
+                <figcaption style="font-size:11px;color:var(--text-soft);margin-top:3px;font-weight:600;">3. Backroom</figcaption>
+              </figure>
+              <figure style="margin:0;">
+                <img src="/static/assets/samples/demo_kirana/04_electrical_safety.jpg" alt="Electrical panel and inverter" style="width:100%;height:78px;object-fit:cover;border-radius:8px;border:1px solid #d7e3f4;" />
+                <figcaption style="font-size:11px;color:var(--text-soft);margin-top:3px;font-weight:600;">4. Electrical</figcaption>
+              </figure>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <button type="button" id="runLiveMultiAngleAiBtn" class="btn-primary btn-sm">Inspect 4 Photos with Live AI</button>
+              <label class="btn-secondary btn-sm file-btn" style="cursor:pointer;">
+                Upload 1–5 Own Photos
+                <input type="file" id="multiAngleFilesInput" accept="image/*" multiple hidden />
+              </label>
+              <button type="button" id="runLiveLifecycleAiBtn" class="btn-cyan btn-sm">Run Full AI Journey (6 Steps)</button>
+            </div>
+            <div id="multiAngleAiOutput" class="proof-banner hidden" style="margin-top:10px;"></div>
+          </div>
+
           <div class="card telemetry-card">
             <div class="card-head-row">
               <div>
@@ -334,7 +371,7 @@
           <div class="card-head-row" style="margin-bottom:10px;">
             <div>
               <h2 style="margin:0;color:var(--paytm-navy);font-size:22px;">Live Evals &amp; Safety Scoreboard (9/9 Tracks)</h2>
-              <p style="margin:4px 0 0;font-size:13.5px;color:var(--text-soft);">Every card tests one real promise of Paytm KoshGuard live on this machine — explained in plain English so anyone can verify it.</p>
+              <p style="margin:4px 0 0;font-size:13.5px;color:var(--text-soft);">Every card verifies one live product guarantee — consent, fraud protection, payout caps, weather data, and voice sync.</p>
             </div>
             <button type="button" id="rerunEvalsBtn" class="btn-primary btn-sm">Re-run All 9 Evals</button>
           </div>
@@ -421,10 +458,10 @@
         </div>
 
         <div class="card span-2">
-          <h3>End-to-End Flow: Every Step Explained Simply</h3>
-          <p class="sub-caption" style="display:block;margin-bottom:12px;">Plain-English diagram showing what happens at each step, how it works, and why it builds trust for both shopkeeper and insurer.</p>
+          <h3>End-to-End Lifecycle</h3>
+          <p class="sub-caption" style="display:block;margin-bottom:12px;">From shop registration photos through daily trust building to fast, fair claim decisions.</p>
           <div style="overflow-x:auto;">
-            <svg viewBox="0 0 1200 212" width="100%" style="min-width:900px;height:auto;display:block;" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Paytm KoshGuard end-to-end layman workflow">
+            <svg viewBox="0 0 1200 212" width="100%" style="min-width:900px;height:auto;display:block;" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Paytm KoshGuard 6-step lifecycle">
               <defs><marker id="kgArr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1 L10 5 L0 9 z" fill="#002970"/></marker></defs>
               <rect x="6" y="14" width="178" height="128" rx="8" fill="#002970"/>
               <text x="95" y="36" text-anchor="middle" fill="#7dd3fc" font-size="11" font-weight="700">STEP 1 · REGISTER</text>
@@ -532,7 +569,7 @@
         </div>
 
         <div class="card">
-          <h3>Plain-English Glossary (8 Terms)</h3>
+          <h3>Key Terms</h3>
           <ul class="clean-list">
             <li><strong>Active UPI day:</strong> A day the shop collects more than ₹500 on Paytm UPI; slow/closed days charge ₹0.</li>
             <li><strong>Clause F (85% floor):</strong> Real Indian policy rule — if cover drops below 85% of stock value, claims get cut proportionally.</li>
@@ -591,6 +628,6 @@
       </section>
     </main>
 
-    <script src="/static/app.js?v=4.1.0"></script>
+    <script src="/static/app.js?v=4.2.2"></script>
   </body>
 </html>

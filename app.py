@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field
 from ai_engine import (
     assess_claim,
     evaluate_moment_trigger,
+    extract_multi_angle_shop_data,
     get_provider_status,
     load_sample_image_bytes,
     run_shop_underwriting,
@@ -39,7 +40,7 @@ from lifecycle_engine import (
     compute_shop_trust_score,
     generate_proactive_alerts,
 )
-from orchestrator import CERTIFICATES, run_atomic_lifecycle
+from orchestrator import CERTIFICATES, DEMO_KIRANA_ANGLES, run_atomic_lifecycle
 
 BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
@@ -121,11 +122,14 @@ class TranslateSoundboxRequest(BaseModel):
 
 class LifecycleRunRequest(BaseModel):
     merchant_id: str = "kirana_bengaluru"
+    language: str = "en"
     live_camera_opt_in: bool = True
     privacy_face_blur: bool = True
     hazard_fixed: bool = True
     claim_loss_inr: int = 40000
     base_daily_inr: int = 14
+    use_live_ai: bool = False
+    use_demo_angles: bool = True
 
 
 @app.get("/api/health")
@@ -504,9 +508,136 @@ def graph_cypher() -> Response:
     return Response(content=GRAPH.export_cypher(), media_type="text/plain")
 
 
+@app.get("/api/demo-angles")
+def get_demo_angles() -> dict[str, Any]:
+    """Return the 4 realistic sample multi-angle kirana shop photos for the live AI demo."""
+    items = []
+    for a in DEMO_KIRANA_ANGLES:
+        p = BASE_DIR / a["path"]
+        if p.exists():
+            items.append({**a, "url": f"/{a['path']}", "size_kb": round(p.stat().st_size / 1024, 1)})
+    return {"angles": items, "count": len(items)}
+
+
+@app.post("/api/multi-angle-vision")
+async def multi_angle_vision(
+    dpdp_consent: bool = Form(True),
+    merchant_id: str = Form("kirana_bengaluru"),
+    language: str = Form("en"),
+    daily_avg_upi_inr: int = Form(14800),
+    merchant_note: str = Form(""),
+    imd_alert: str = Form(""),
+    use_demo_angles: bool = Form(False),
+    images: list[UploadFile] = File(default=[]),
+) -> JSONResponse:
+    """Inspect 1-5 uploaded shop photos (or the 4 demo kirana angles) with real Vision AI,
+    store extracted inventory/hazards in the graph, and return full quote + safety checks + voice summary."""
+    if not dpdp_consent:
+        raise HTTPException(
+            status_code=403,
+            detail="Consent Required: Merchant opt-in is required before analyzing shop photos.",
+        )
+
+    photos: list[dict[str, Any]] = []
+    angle_defaults = [a["id"] for a in RECOMMENDED_ANGLES]
+    label_defaults = {a["id"]: a["label"] for a in RECOMMENDED_ANGLES}
+
+    if use_demo_angles or not [f for f in images if f and f.filename]:
+        for a in DEMO_KIRANA_ANGLES:
+            try:
+                raw, mime = load_sample_image_bytes(a["path"])
+                photos.append({"angle": a["angle"], "label": a["label"], "bytes": raw, "mime_type": mime})
+            except FileNotFoundError:
+                continue
+    else:
+        for idx, up in enumerate(images[:5]):
+            if not up or not up.filename:
+                continue
+            raw = await up.read()
+            if len(raw) > 8 * 1024 * 1024:
+                raise HTTPException(status_code=400, detail=f"{up.filename} exceeds 8MB limit.")
+            ang = angle_defaults[min(idx, len(angle_defaults) - 1)]
+            photos.append({
+                "angle": ang,
+                "label": f"{label_defaults.get(ang, ang)} ({up.filename})",
+                "bytes": raw,
+                "mime_type": up.content_type or "image/jpeg",
+            })
+
+    if not photos:
+        raise HTTPException(status_code=400, detail="Upload 1–5 shop photos or use the 4-angle kirana demo.")
+
+    try:
+        vision = await extract_multi_angle_shop_data(
+            photos,
+            language=language,
+            daily_avg_upi_inr=daily_avg_upi_inr,
+            merchant_note=merchant_note,
+            imd_alert=imd_alert.strip() or None,
+        )
+        ext = vision["extraction"]
+        GRAPH.record_multi_angle_inventory(
+            merchant_id,
+            ext.get("products") or [],
+            [p["angle"] for p in photos],
+        )
+        bhash = vision["angle_hashes"][0]["sha256"] if vision["angle_hashes"] else ""
+        if bhash:
+            BASELINE_PHOTO_HASHES[merchant_id] = bhash
+        return JSONResponse({
+            "merchant_id": merchant_id,
+            "photos_inspected": len(photos),
+            "demo_mode": bool(use_demo_angles or not [f for f in images if f and f.filename]),
+            **vision,
+        })
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"Multi-Angle Vision AI Error: {exc}") from exc
+
+
 @app.post("/api/lifecycle/run")
-def lifecycle_run(req: LifecycleRunRequest) -> dict[str, Any]:
-    """Run the complete 6-step shop insurance journey and issue a written decision certificate."""
+async def lifecycle_run(req: LifecycleRunRequest) -> dict[str, Any]:
+    """Run the complete 6-step shop insurance journey and issue a written decision certificate.
+    Set use_live_ai=true to run real Vision AI on the 4-angle kirana demo photos + claim damage photo."""
+    vision_result = None
+    claim_ai_result = None
+    if req.use_live_ai:
+        scenario = next((s for s in MERCHANT_SCENARIOS if s["id"] == req.merchant_id), MERCHANT_SCENARIOS[0])
+        alert_ctx = (scenario.get("recent_events") or [{}])[0].get("imd_alert") or "Heavy monsoon rain alert"
+        photos = []
+        if req.use_demo_angles:
+            for a in DEMO_KIRANA_ANGLES:
+                try:
+                    raw, mime = load_sample_image_bytes(a["path"])
+                    photos.append({"angle": a["angle"], "label": a["label"], "bytes": raw, "mime_type": mime})
+                except FileNotFoundError:
+                    continue
+        if photos:
+            try:
+                vision_result = await extract_multi_angle_shop_data(
+                    photos,
+                    language=req.language,
+                    daily_avg_upi_inr=int(scenario.get("daily_avg_upi_inr", 14800)),
+                    imd_alert=alert_ctx,
+                )
+            except Exception:
+                vision_result = None
+        try:
+            dmg_path = scenario.get("sample_claim_image", "static/assets/samples/kirana_water_damage.jpg").lstrip("/")
+            dmg_bytes, dmg_mime = load_sample_image_bytes(dmg_path)
+            claim_ai_result = await assess_claim(
+                image_bytes=dmg_bytes,
+                mime_type=dmg_mime,
+                claim_note=scenario.get("sample_claim_note", "Heavy rain water entered the backroom overnight."),
+                language=req.language,
+                policy_sum_insured_inr=400000,
+                imd_alert=alert_ctx,
+                merchant_id=req.merchant_id,
+                seen_claim_hashes={},
+                has_preloss_baseline=True,
+            )
+        except Exception:
+            claim_ai_result = None
+
     try:
         return run_atomic_lifecycle(
             merchant_id=req.merchant_id,
@@ -515,6 +646,8 @@ def lifecycle_run(req: LifecycleRunRequest) -> dict[str, Any]:
             hazard_fixed=req.hazard_fixed,
             claim_loss_inr=req.claim_loss_inr,
             base_daily_inr=req.base_daily_inr,
+            vision_result=vision_result,
+            claim_ai_result=claim_ai_result,
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc

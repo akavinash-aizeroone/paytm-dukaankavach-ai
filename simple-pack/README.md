@@ -1,6 +1,6 @@
-# Paytm KoshGuard — Plain-English Pack
+# Paytm KoshGuard — Overview Pack
 
-Everything here explains **Paytm KoshGuard** in simple, everyday language with **zero technical terms**.
+Product summary, pitch deck, visual guide, Q&amp;A, and verified facts for **Paytm KoshGuard**.
 
 - **[index.html](./index.html)** — Start here. One clean visual page with links to every file.
 - **[01_ONE_PAGE_SUMMARY.pdf](./01_ONE_PAGE_SUMMARY.pdf)** — Single printable page covering the problem, how it works, numbers, and pilot plan. *(Editable text: [01_ONE_PAGE_SUMMARY.md](./01_ONE_PAGE_SUMMARY.md))*
