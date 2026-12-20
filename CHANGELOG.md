@@ -1,5 +1,11 @@
 # Changelog — Paytm DukaanKavach
 
+## v2.1.1 — 2026-12-20
+- **Gemini-First Vernacular Voice Localization (`ai_engine.py`):**
+  - `translate_soundbox_text()` now routes directly to **Google Gemini first** (across `kn, hi, ta, te, mr, en`) with automatic Mistral fallback.
+  - `transcribe_voice_note()` now prefers **Google Gemini** for Indian multilingual shop audio (fallback: Mistral Voxtral Transcribe).
+  - `synthesize_soundbox_audio()` now prefers **Google Gemini TTS** (`gemini-2.5-flash-preview-tts`, voice `Kore`, wrapping raw PCM16 into browser-playable `audio/wav` via Python `wave`) with automatic fallback to Mistral Voxtral TTS.
+
 ## v2.1.0 — 2026-12-20
 - **Multi-Provider AI Key Rotation & Failover (`ai_engine.py`, `app.py`, `.env.example`):**
   - Added **Google Gemini** REST support (`GEMINI_API_KEY`, `GEMINI_API_KEY_*`, `GOOGLE_API_KEY`, `DUKAANKAVACH_GEMINI_MODEL`) alongside **Mistral AI** (`MISTRAL_API_KEY`, `MISTRAL_API_KEY_*`).

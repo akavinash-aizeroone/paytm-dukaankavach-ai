@@ -308,6 +308,44 @@ def test_multi_provider_status_gemini_payload_and_failover(monkeypatch):
     assert meta["fallback_used"] is True
 
 
+def test_gemini_preferred_for_voice_localization_and_wav_wrapper(monkeypatch):
+    import asyncio
+    import ai_engine
+
+    monkeypatch.setenv("MISTRAL_API_KEY", "fake-mis-1")
+    monkeypatch.setenv("GEMINI_API_KEY", "fake-gem-1")
+    monkeypatch.setenv("DUKAANKAVACH_AI_PROVIDER", "mistral")  # global preference mistral
+
+    called = []
+
+    async def mock_gemini(*args, **kwargs):
+        called.append("gemini")
+        return (
+            {"translated_script": "Namaskara! Stock surakshit.", "romanized_pronunciation": "Namaskara! Stock surakshit."},
+            {"provider": "Google Gemini", "model": "gemini-2.5-flash", "live_inference": True},
+        )
+
+    async def mock_mistral(*args, **kwargs):
+        called.append("mistral")
+        return (
+            {"translated_script": "should not hit", "romanized_pronunciation": "should not hit"},
+            {"provider": "Mistral AI", "model": "ministral-14b-latest", "live_inference": True},
+        )
+
+    monkeypatch.setattr(ai_engine, "_call_gemini_chat", mock_gemini)
+    monkeypatch.setattr(ai_engine, "_call_mistral_direct", mock_mistral)
+
+    res = asyncio.run(ai_engine.translate_soundbox_text("Namaste! Stock is protected.", "kn"))
+    assert called == ["gemini"]
+    assert res["inference_meta"]["provider"] == "Google Gemini"
+    assert res["inference_meta"]["task"] == "voice_localization"
+
+    # Verify PCM16 -> browser-playable RIFF WAV header
+    wav_bytes = ai_engine._pcm16_to_wav(b"\x00\x00" * 240, sample_rate=24000)
+    assert wav_bytes[:4] == b"RIFF"
+    assert wav_bytes[8:12] == b"WAVE"
+
+
 def test_live_ai_moment_and_underwriting_if_key_present():
     if not _get_mistral_keys():
         return

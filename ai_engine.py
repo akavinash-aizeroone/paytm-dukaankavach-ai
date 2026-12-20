@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import base64
+import io
 import json
 import os
 import re
+import wave
 from pathlib import Path
 from typing import Any
 
@@ -36,6 +38,8 @@ TEXT_MODEL = os.environ.get("DUKAANKAVACH_TEXT_MODEL", "ministral-14b-latest")
 FALLBACK_MODELS = ["ministral-14b-latest", "ministral-8b-latest", "mistral-small-latest"]
 GEMINI_MODEL = os.environ.get("DUKAANKAVACH_GEMINI_MODEL", "gemini-2.5-flash")
 GEMINI_FALLBACK_MODELS = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash"]
+GEMINI_TTS_MODEL = os.environ.get("DUKAANKAVACH_GEMINI_TTS_MODEL", "gemini-2.5-flash-preview-tts")
+GEMINI_TTS_VOICE = os.environ.get("DUKAANKAVACH_GEMINI_TTS_VOICE", "Kore")
 TTS_MODEL = "voxtral-mini-tts-latest"
 TTS_VOICE_ID = "98559b22-62b5-4a64-a7cd-fc78ca41faa8"  # Paul - Confident
 
@@ -254,9 +258,10 @@ async def _call_mistral_chat(
     model: str = VISION_MODEL,
     temperature: float = 0.2,
     max_tokens: int = 1200,
+    preferred_override: str | None = None,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """Unified multi-provider JSON inference router (Mistral AI <-> Google Gemini automatic failover)."""
-    preferred = os.environ.get("DUKAANKAVACH_AI_PROVIDER", "auto").strip().lower() or "auto"
+    preferred = (preferred_override or os.environ.get("DUKAANKAVACH_AI_PROVIDER", "auto")).strip().lower() or "auto"
     has_mistral = bool(_get_mistral_keys())
     has_gemini = bool(_get_gemini_keys())
 
@@ -721,7 +726,7 @@ async def assess_claim(
 
 
 async def translate_soundbox_text(text: str, target_language: str) -> dict[str, Any]:
-    """Translate or adapt an existing Soundbox announcement into the newly selected language."""
+    """Translate or adapt a Soundbox announcement — prefers Google Gemini for Indic vernacular fluency."""
     lang_desc = LANGUAGE_NAMES.get(target_language, "English")
     system_prompt = (
         "You are Paytm Soundbox's Vernacular Voice Localization Engine.\n"
@@ -736,45 +741,161 @@ async def translate_soundbox_text(text: str, target_language: str) -> dict[str, 
         model=TEXT_MODEL,
         temperature=0.15,
         max_tokens=300,
+        preferred_override="gemini",
     )
+    meta["task"] = "voice_localization"
     for k in ("translated_script", "romanized_pronunciation"):
         if isinstance(parsed.get(k), str):
             parsed[k] = parsed[k].replace("**", "").replace("*", "").strip()
     return {"translation": parsed, "inference_meta": meta}
 
 
-async def synthesize_soundbox_audio(text: str) -> tuple[bytes, str]:
-    """Generate real MP3 audio using Mistral Voxtral TTS."""
-    keys = _get_mistral_keys()
-    if not keys:
-        raise RuntimeError("No MISTRAL_API_KEY configured.")
+def _pcm16_to_wav(pcm_bytes: bytes, sample_rate: int = 24000, channels: int = 1) -> bytes:
+    """Wrap raw 16-bit PCM audio from Gemini TTS into a standard browser-playable WAV container."""
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as wf:
+        wf.setnchannels(channels)
+        wf.setsampwidth(2)
+        wf.setframerate(sample_rate)
+        wf.writeframes(pcm_bytes)
+    return buf.getvalue()
 
+
+async def _synthesize_gemini_tts(text: str) -> tuple[bytes, str]:
+    """Generate vernacular Soundbox audio using Google Gemini TTS (returns WAV/audio bytes)."""
+    keys = _get_gemini_keys()
+    if not keys:
+        raise RuntimeError("No GEMINI_API_KEY configured.")
+
+    tts_model = os.environ.get("DUKAANKAVACH_GEMINI_TTS_MODEL", GEMINI_TTS_MODEL)
+    voice_name = os.environ.get("DUKAANKAVACH_GEMINI_TTS_VOICE", GEMINI_TTS_VOICE)
+    url = f"{GEMINI_BASE_URL}/{tts_model}:generateContent"
     payload = {
-        "model": TTS_MODEL,
-        "input": text[:600],
-        "voice_id": TTS_VOICE_ID,
-        "response_format": "mp3",
+        "contents": [
+            {
+                "role": "user",
+                "parts": [
+                    {
+                        "text": (
+                            "Read the following Paytm Soundbox merchant announcement clearly, warmly, "
+                            "and naturally in the written language without adding extra words:\n"
+                            f"{text[:600]}"
+                        )
+                    }
+                ],
+            }
+        ],
+        "generationConfig": {
+            "responseModalities": ["AUDIO"],
+            "speechConfig": {
+                "voiceConfig": {
+                    "prebuiltVoiceConfig": {"voiceName": voice_name},
+                }
+            },
+        },
     }
-    async with httpx.AsyncClient(timeout=20.0) as client:
-        for idx, key in enumerate(keys):
-            resp = await client.post(
-                MISTRAL_TTS_URL,
-                headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
-                json=payload,
-            )
-            if resp.status_code in (401, 429, 500, 502, 503) and idx + 1 < len(keys):
+    last_error: Exception | None = None
+    async with httpx.AsyncClient(timeout=25.0) as client:
+        for key in keys:
+            try:
+                resp = await client.post(url, params={"key": key}, json=payload)
+                if resp.status_code in (400, 401, 403, 404, 429, 500, 502, 503):
+                    last_error = RuntimeError(f"Gemini TTS status {resp.status_code}")
+                    continue
+                resp.raise_for_status()
+                cand = (resp.json().get("candidates") or [{}])[0]
+                parts = (cand.get("content") or {}).get("parts") or []
+                for part in parts:
+                    inline = part.get("inlineData") or part.get("inline_data")
+                    if inline and inline.get("data"):
+                        raw = base64.b64decode(inline["data"])
+                        mime = str(inline.get("mimeType") or inline.get("mime_type") or "audio/L16;rate=24000")
+                        if "l16" in mime.lower() or "pcm" in mime.lower():
+                            rate_match = re.search(r"rate=(\d+)", mime)
+                            sample_rate = int(rate_match.group(1)) if rate_match else 24000
+                            return _pcm16_to_wav(raw, sample_rate=sample_rate), "audio/wav"
+                        return raw, mime
+                last_error = RuntimeError("Gemini TTS returned no audio data.")
+            except Exception as exc:
+                last_error = exc
                 continue
-            resp.raise_for_status()
-            return resp.content, resp.headers.get("content-type", "audio/mpeg")
-    raise RuntimeError("TTS synthesis failed.")
+    raise RuntimeError(f"Gemini TTS failed: {last_error}")
+
+
+async def synthesize_soundbox_audio(text: str) -> tuple[bytes, str]:
+    """Generate vernacular Soundbox audio — prefers Google Gemini TTS, falls back to Mistral Voxtral TTS."""
+    errors: list[str] = []
+    if _get_gemini_keys():
+        try:
+            return await _synthesize_gemini_tts(text)
+        except Exception as exc:
+            errors.append(f"gemini_tts: {exc}")
+
+    keys = _get_mistral_keys()
+    if keys:
+        payload = {
+            "model": TTS_MODEL,
+            "input": text[:600],
+            "voice_id": TTS_VOICE_ID,
+            "response_format": "mp3",
+        }
+        async with httpx.AsyncClient(timeout=20.0) as client:
+            for idx, key in enumerate(keys):
+                try:
+                    resp = await client.post(
+                        MISTRAL_TTS_URL,
+                        headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+                        json=payload,
+                    )
+                    if resp.status_code in (401, 429, 500, 502, 503) and idx + 1 < len(keys):
+                        continue
+                    resp.raise_for_status()
+                    return resp.content, resp.headers.get("content-type", "audio/mpeg")
+                except Exception as exc:
+                    errors.append(f"mistral_tts: {exc}")
+                    continue
+
+    raise RuntimeError(f"Soundbox TTS failed ({' | '.join(errors) or 'no GEMINI_API_KEY or MISTRAL_API_KEY configured'}).")
 
 
 async def transcribe_voice_note(audio_bytes: bytes, filename: str, mime_type: str) -> str:
-    """Transcribe merchant audio via Mistral Voxtral Transcribe with Google Gemini audio fallback."""
-    mistral_keys = _get_mistral_keys()
+    """Transcribe merchant vernacular audio — prefers Google Gemini, falls back to Mistral Voxtral Transcribe."""
     gemini_keys = _get_gemini_keys()
-    if not mistral_keys and not gemini_keys:
-        raise RuntimeError("No MISTRAL_API_KEY or GEMINI_API_KEY configured.")
+    mistral_keys = _get_mistral_keys()
+    if not gemini_keys and not mistral_keys:
+        raise RuntimeError("No GEMINI_API_KEY or MISTRAL_API_KEY configured.")
+
+    if gemini_keys:
+        b64 = base64.b64encode(audio_bytes).decode("ascii")
+        payload = {
+            "contents": [
+                {
+                    "role": "user",
+                    "parts": [
+                        {"text": "Transcribe this Indian merchant voice note accurately in its spoken language (kn/hi/ta/te/mr/en). Preserve exact INR amounts. Return plain text only."},
+                        {"inline_data": {"mime_type": mime_type or "audio/webm", "data": b64}},
+                    ],
+                }
+            ],
+            "generationConfig": {"temperature": 0.0, "maxOutputTokens": 400},
+        }
+        primary = os.environ.get("DUKAANKAVACH_GEMINI_MODEL", GEMINI_MODEL)
+        async with httpx.AsyncClient(timeout=25.0) as client:
+            for candidate_model in list(dict.fromkeys([primary, *GEMINI_FALLBACK_MODELS])):
+                url = f"{GEMINI_BASE_URL}/{candidate_model}:generateContent"
+                for key in gemini_keys:
+                    try:
+                        resp = await client.post(url, params={"key": key}, json=payload)
+                        if resp.status_code in (400, 401, 403, 404, 429, 500, 502, 503):
+                            continue
+                        resp.raise_for_status()
+                        cand = (resp.json().get("candidates") or [{}])[0]
+                        parts = (cand.get("content") or {}).get("parts") or []
+                        text = "".join(p.get("text", "") for p in parts if isinstance(p, dict)).strip()
+                        if text:
+                            return text
+                    except Exception:
+                        continue
 
     if mistral_keys:
         async with httpx.AsyncClient(timeout=25.0) as client:
@@ -794,36 +915,6 @@ async def transcribe_voice_note(audio_bytes: bytes, filename: str, mime_type: st
                     return resp.json().get("text", "").strip()
                 except Exception:
                     continue
-
-    if gemini_keys:
-        b64 = base64.b64encode(audio_bytes).decode("ascii")
-        payload = {
-            "contents": [
-                {
-                    "role": "user",
-                    "parts": [
-                        {"text": "Transcribe this merchant voice note accurately in the spoken language (or simple transliteration). Return plain text only."},
-                        {"inline_data": {"mime_type": mime_type or "audio/webm", "data": b64}},
-                    ],
-                }
-            ],
-            "generationConfig": {"temperature": 0.0, "maxOutputTokens": 400},
-        }
-        primary = os.environ.get("DUKAANKAVACH_GEMINI_MODEL", GEMINI_MODEL)
-        async with httpx.AsyncClient(timeout=25.0) as client:
-            for candidate_model in list(dict.fromkeys([primary, *GEMINI_FALLBACK_MODELS])):
-                url = f"{GEMINI_BASE_URL}/{candidate_model}:generateContent"
-                for key in gemini_keys:
-                    try:
-                        resp = await client.post(url, params={"key": key}, json=payload)
-                        if resp.status_code in (400, 401, 403, 404, 429, 500, 502, 503):
-                            continue
-                        resp.raise_for_status()
-                        cand = (resp.json().get("candidates") or [{}])[0]
-                        parts = (cand.get("content") or {}).get("parts") or []
-                        return "".join(p.get("text", "") for p in parts if isinstance(p, dict)).strip()
-                    except Exception:
-                        continue
     raise RuntimeError("Audio transcription failed across configured providers.")
 
 
