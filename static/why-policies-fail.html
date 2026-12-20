@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Why Traditional Shop Policies Fail — Paytm KoshGuard Visual Guide</title>
+  <link rel="icon" type="image/svg+xml" href="/static/assets/brand/paytm_standalone.svg" />
+  <style>
+    :root {
+      --navy: #002970;
+      --cyan: #00baf2;
+      --cyan-soft: #e6f7fd;
+      --bg: #f4f7fb;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --red: #dc2626;
+      --red-soft: #fef2f2;
+      --green: #047857;
+      --green-soft: #ecfdf5;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "Helvetica Neue", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    .tnum { font-variant-numeric: tabular-nums; }
+    .topbar {
+      background: #ffffff;
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .topbar-inner {
+      max-width: 1060px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      color: var(--navy);
+      text-decoration: none;
+    }
+    .back-link {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--navy);
+      text-decoration: none;
+      padding: 6px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background: #fff;
+    }
+    .back-link:hover { background: var(--cyan-soft); border-color: var(--cyan); }
+    main {
+      max-width: 1060px;
+      margin: 0 auto;
+      padding: 28px 20px 56px;
+    }
+    .hero {
+      background: var(--navy);
+      color: #fff;
+      border-radius: 12px;
+      padding: 30px 32px;
+      margin-bottom: 24px;
+    }
+    .hero h1 { margin: 0 0 8px; font-size: 30px; letter-spacing: -0.02em; }
+    .hero p { margin: 0; color: #dbeafe; max-width: 760px; font-size: 15.5px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px 26px;
+      margin-bottom: 20px;
+    }
+    .sec-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--navy);
+      background: var(--cyan-soft);
+      padding: 3px 9px;
+      border-radius: 4px;
+      margin-bottom: 8px;
+    }
+    h2 { margin: 0 0 6px; font-size: 22px; color: var(--navy); }
+    .lead { margin: 0 0 18px; color: var(--muted); font-size: 14.5px; }
+    .compare {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 760px) { .compare { grid-template-columns: 1fr; } }
+    .panel {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px 18px;
+    }
+    .panel.bad { background: var(--red-soft); border-color: #fecaca; }
+    .panel.good { background: var(--green-soft); border-color: #a7f3d0; }
+    .panel h3 { margin: 0 0 8px; font-size: 14.5px; }
+    .panel.bad h3 { color: #991b1b; }
+    .panel.good h3 { color: #065f46; }
+    .fake-form {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .fake-input {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 4px;
+      padding: 5px 8px;
+      font-size: 11.5px;
+      color: #64748b;
+    }
+    .bar-chart { margin-top: 10px; }
+    .bar-row { margin-bottom: 12px; }
+    .bar-lbl { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; font-weight: 600; }
+    .bar-track { height: 22px; background: #e2e8f0; border-radius: 6px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 6px; }
+    .calc-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin: 16px 0;
+    }
+    @media (max-width: 700px) { .calc-grid { grid-template-columns: 1fr; } }
+    .calc-grid label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--navy);
+      margin-bottom: 4px;
+    }
+    .calc-grid input {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 14px;
+      font-variant-numeric: tabular-nums;
+    }
+    .calc-out {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-top: 10px;
+    }
+    @media (max-width: 700px) { .calc-out { grid-template-columns: 1fr; } }
+    .kpi {
+      background: #f8fafd;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+    }
+    .kpi span { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 700; }
+    .kpi strong { display: block; font-size: 20px; color: var(--navy); margin-top: 2px; }
+    .note-box {
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-size: 13px;
+      color: #334155;
+      margin-top: 14px;
+    }
+    .foot {
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 28px;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/">
+        <img src="/static/assets/brand/paytm_logo_official.svg" alt="Paytm" style="height:20px;" />
+        <span style="width:1px;height:18px;background:#cbd5e1;"></span>
+        <span>KoshGuard</span>
+      </a>
+      <a class="back-link" href="/">← Back to Live Prototype</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <h1>Why Traditional Shop Policies Fail Small Retailers</h1>
+      <p>A plain-English visual guide to the three biggest reasons Indian kiranas, pharmacies, and mobile shops skip insurance — or get blindsided when they finally try to claim.</p>
+    </section>
+
+    <!-- 1. 40-FIELD ENGLISH SKU FORM -->
+    <section class="card" id="sku-forms">
+      <span class="sec-tag">Problem 1 of 3</span>
+      <h2>40-Field English SKU Forms</h2>
+      <p class="lead"><strong>What it is:</strong> Standard SME commercial insurance forms ask shopkeepers to fill out dozens of English boxes estimating every asset separately — rice vs. oil vs. packaged goods, racks, fixtures, electricals, building improvements, and GST codes. <strong>Why it fails:</strong> A busy Bellandur kirana owner juggling 400+ everyday items cannot spend 30 minutes translating inventory into insurance English, so they close the tab before getting a quote.</p>
+      <div class="compare">
+        <div class="panel bad">
+          <h3>Traditional SME Form (~30 mins · High Drop-Off)</h3>
+          <div class="fake-form">
+            <div class="fake-input">NIC / Occupancy Code</div>
+            <div class="fake-input">Building Reinstatement (₹)</div>
+            <div class="fake-input">Plinth &amp; Foundation Value</div>
+            <div class="fake-input">Plant &amp; Machinery Schedule</div>
+            <div class="fake-input">FFF Asset List (Line 1–12)</div>
+            <div class="fake-input">Perishable Stock Sub-Limit</div>
+            <div class="fake-input">Electrical Breakdown Clause</div>
+            <div class="fake-input">Add-on Riders (Checkbox x9)</div>
+          </div>
+          <p style="margin:10px 0 0;font-size:12.5px;color:#7f1d1d;">Most small shopkeepers do not maintain item-by-item valuation spreadsheets in English.</p>
+        </div>
+        <div class="panel good">
+          <h3>Paytm KoshGuard (~60 seconds)</h3>
+          <ul style="margin:6px 0 0;padding-left:18px;font-size:13.5px;color:#064e3b;">
+            <li>Click <strong>3–5 shop photos</strong> from different angles (front, aisles, backroom, electrical panel).</li>
+            <li>Optional short voice note in <strong>Kannada, Hindi, Tamil, Telugu, Marathi, or English</strong>.</li>
+            <li>AI estimates stock groups, spots hazards, and asks <strong>1 simple follow-up question</strong>.</li>
+            <li>All photos stay saved as dated pre-loss proof for future claims.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. ₹4,000+ UPFRONT BILL -->
+    <section class="card" id="upfront-bill">
+      <span class="sec-tag">Problem 2 of 3</span>
+      <h2>₹4,000+ Upfront Annual Bill</h2>
+      <p class="lead"><strong>What it is:</strong> Insurers usually ask for the entire year’s premium (often ₹3,500–₹6,000+) in one lump sum on Day 1. <strong>Why it fails:</strong> Small shops turn over working capital every single day. Pulling ₹4,368 out of today’s cash means skipping a rice/oil wholesale restock — so insurance loses to immediate survival.</p>
+
+      <div class="bar-chart">
+        <div class="bar-row">
+          <div class="bar-lbl"><span>Traditional Annual Policy (Day 1 lump sum)</span><span class="tnum" style="color:var(--red);">₹4,368 paid upfront (100% Day-1 cash hit)</span></div>
+          <div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--red);"></div></div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-lbl"><span>Paytm KoshGuard (Active UPI day &gt; ₹500 turnover)</span><span class="tnum" style="color:var(--green);">₹14 / active day (0.09% of ₹14,800 avg daily UPI)</span></div>
+          <div class="bar-track"><div class="bar-fill" style="width:4%;background:var(--green);"></div></div>
+        </div>
+      </div>
+
+      <div class="note-box">
+        <strong>Same annual protection value — zero cash-flow shock:</strong> ₹14/day × 26 active trading days/month × 12 months = <strong>₹4,368/year</strong> (illustrative). If the shop is closed on a Sunday or slow day (&le;₹500 UPI), <strong>₹0 is deducted.</strong>
+      </div>
+    </section>
+
+    <!-- 3. CLAUSE F UNDERINSURANCE CUTS + LIVE CALCULATOR -->
+    <section class="card" id="clause-f">
+      <span class="sec-tag">Problem 3 of 3</span>
+      <h2>Clause F Underinsurance Cuts (The 85% Cliff)</h2>
+      <p class="lead"><strong>What it is:</strong> Under India’s standard <em>Bharat Sookshma Udyam Suraksha</em> policy, <strong>Clause F</strong> says your Sum Insured must cover at least <strong>85%</strong> of what your stock is actually worth on the day of loss (a 15% waiver). <strong>Why it fails:</strong> A shop owner buys ₹4,00,000 cover in June. In October they restock heavily for Diwali to ₹5,50,000 — without realizing cover dropped to <strong>72.7%</strong> (below 85%). When a flood damages ₹1,00,000 of stock, the insurer cuts the payout proportionally, <em>even though the loss (₹1L) is smaller than the policy limit (₹4L)!</em></p>
+
+      <div class="note-box" style="margin-top:0;margin-bottom:14px;background:#e6f7fd;border-color:#bae6fd;">
+        <strong>Interactive Clause F Calculator:</strong> Adjust the numbers below to see the exact 85% cliff in action (includes the standard ₹5,000 compulsory excess).
+      </div>
+
+      <div class="calc-grid">
+        <div>
+          <label for="siInput">Your Policy Sum Insured (₹)</label>
+          <input type="number" id="siInput" value="400000" step="10000" min="50000" />
+        </div>
+        <div>
+          <label for="valInput">Actual Stock Value on Loss Day (₹)</label>
+          <input type="number" id="valInput" value="550000" step="10000" min="50000" />
+        </div>
+        <div>
+          <label for="lossInput">Actual Damage / Loss (₹)</label>
+          <input type="number" id="lossInput" value="100000" step="5000" min="10000" />
+        </div>
+      </div>
+
+      <div class="bar-chart">
+        <div class="bar-row">
+          <div class="bar-lbl"><span>Coverage Ratio (Sum Insured ÷ Actual Value)</span><span class="tnum" id="ratioLabel">72.7%</span></div>
+          <div class="bar-track" style="position:relative;">
+            <div class="bar-fill" id="ratioBar" style="width:72.7%;background:var(--red);"></div>
+            <div title="85% Clause F Safe Floor" style="position:absolute;left:85%;top:0;bottom:0;width:3px;background:#002970;"></div>
+          </div>
+          <div style="font-size:11.5px;color:var(--muted);margin-top:4px;">Dark vertical line = <strong>85% Clause F safe floor</strong> (15% waiver). Stay at or right of it to avoid proportionate cuts.</div>
+        </div>
+      </div>
+
+      <div class="calc-out">
+        <div class="kpi">
+          <span>Clause F Status</span>
+          <strong id="cfStatus" style="color:var(--red);">CUT APPLIES</strong>
+        </div>
+        <div class="kpi">
+          <span>Standard Policy Pays (after ₹5k excess)</span>
+          <strong class="tnum" id="cfPaid">₹67,727</strong>
+        </div>
+        <div class="kpi">
+          <span>Lost to Underinsurance Cut</span>
+          <strong class="tnum" id="cfLost" style="color:var(--red);">₹27,273</strong>
+        </div>
+      </div>
+
+      <div class="note-box">
+        <strong>How Paytm KoshGuard prevents Clause F surprises:</strong> When Paytm sees a <strong>2.5x+ supplier payout</strong> (like Diwali restocking), it proactively offers a short-term Sum Insured top-up so your cover stays above the 85% floor automatically.
+      </div>
+    </section>
+
+    <div class="foot">
+      Paytm KoshGuard · Brand Palette: #002970 / #00BAF2 · Policy wording reference: IRDAI standardized <em>Bharat Sookshma Udyam Suraksha</em> Clause F (15% underinsurance waiver, ₹5,000 compulsory excess).
+    </div>
+  </main>
+
+  <script>
+    const fmt = (n) => "₹" + Math.round(n).toLocaleString("en-IN");
+    function updateCalc() {
+      const si = Math.max(1, Number(document.getElementById("siInput").value) || 1);
+      const val = Math.max(1, Number(document.getElementById("valInput").value) || 1);
+      const loss = Math.max(0, Math.min(val, Number(document.getElementById("lossInput").value) || 0));
+      const excess = 5000;
+      const ratio = si / val;
+      const ratioPct = ratio * 100;
+      const safe = ratio >= 0.85;
+
+      const grossAdmissible = safe ? loss : loss * ratio;
+      const netPaid = Math.max(0, grossAdmissible - excess);
+      const fullPaid = Math.max(0, loss - excess);
+      const cutLost = Math.max(0, fullPaid - netPaid);
+
+      document.getElementById("ratioLabel").textContent = `${ratioPct.toFixed(1)}% (${safe ? "Safe ≥ 85%" : "Underinsured < 85%"})`;
+      const bar = document.getElementById("ratioBar");
+      bar.style.width = `${Math.min(100, ratioPct)}%`;
+      bar.style.background = safe ? "#047857" : "#dc2626";
+
+      const st = document.getElementById("cfStatus");
+      st.textContent = safe ? "WAIVED (SAFE)" : "CUT APPLIES";
+      st.style.color = safe ? "#047857" : "#dc2626";
+
+      document.getElementById("cfPaid").textContent = fmt(netPaid);
+      const lostEl = document.getElementById("cfLost");
+      lostEl.textContent = fmt(cutLost);
+      lostEl.style.color = cutLost > 0 ? "#dc2626" : "#047857";
+    }
+    ["siInput", "valInput", "lossInput"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", updateCalc);
+    });
+    updateCalc();
+  </script>
+</body>
+</html>
