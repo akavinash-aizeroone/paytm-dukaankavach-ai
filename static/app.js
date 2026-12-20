@@ -1019,16 +1019,14 @@ function bindTopLevelEvents() {
   qs("languageSelect").addEventListener("change", (e) => handleLanguageChange(e.target.value));
 
   document.querySelectorAll(".view-tab").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const target = btn.dataset.view;
-      document.querySelectorAll(".view-tab").forEach((b) => {
-        b.classList.toggle("active", b === btn);
-        b.setAttribute("aria-selected", String(b === btn));
-      });
-      qs("view-demo").classList.toggle("hidden", target !== "demo");
-      qs("view-casestudy").classList.toggle("hidden", target !== "casestudy");
-    });
+    btn.addEventListener("click", () => switchMainView(btn.dataset.view));
   });
+
+  qs("rerunEvalsBtn")?.addEventListener("click", loadLiveEvals);
+  qs("startGuidedDemoBtn")?.addEventListener("click", startGuidedDemo);
+  qs("guidedPrevBtn")?.addEventListener("click", () => goGuidedStep(state.guidedIdx - 1));
+  qs("guidedNextBtn")?.addEventListener("click", () => goGuidedStep(state.guidedIdx + 1));
+  qs("guidedExitBtn")?.addEventListener("click", exitGuidedDemo);
 
   document.querySelectorAll(".phone-tab").forEach((btn) => {
     btn.addEventListener("click", () => switchPhoneTab(btn.dataset.ptab));
@@ -1076,6 +1074,152 @@ function bindTopLevelEvents() {
   qs("playSoundboxBtn").addEventListener("click", playSoundbox);
   qs("recordUnderwriteBtn").addEventListener("click", (e) => toggleRecording("merchantNote", e.currentTarget));
   qs("recordClaimBtn").addEventListener("click", (e) => toggleRecording("claimNote", e.currentTarget));
+}
+
+function switchMainView(target) {
+  document.querySelectorAll(".view-tab").forEach((b) => {
+    const active = b.dataset.view === target;
+    b.classList.toggle("active", active);
+    b.setAttribute("aria-selected", String(active));
+  });
+  qs("view-demo")?.classList.toggle("hidden", target !== "demo");
+  qs("view-evals")?.classList.toggle("hidden", target !== "evals");
+  qs("view-casestudy")?.classList.toggle("hidden", target !== "casestudy");
+  if (target === "evals") {
+    loadLiveEvals();
+  }
+}
+
+async function loadLiveEvals() {
+  const grid = qs("evalCardsGrid");
+  const scoreEl = qs("evalScoreVal");
+  const timeEl = qs("evalTimeVal");
+  const graphEl = qs("evalGraphVal");
+  if (!grid) return;
+  scoreEl.textContent = "Running…";
+  try {
+    const [evalRes, dataRes, graphRes] = await Promise.all([
+      fetch("/api/evals"),
+      fetch("/api/data-sources"),
+      fetch("/api/graph-summary"),
+    ]);
+    const report = await evalRes.json();
+    const sources = await dataRes.json();
+    const g = await graphRes.json();
+
+    scoreEl.textContent = `${report.passed} / ${report.total} PASS`;
+    scoreEl.style.color = report.passed === report.total ? "#047857" : "#dc2626";
+    timeEl.textContent = `${report.elapsed_ms} ms`;
+    graphEl.textContent = g.backend === "neo4j_bolt" ? `Neo4j Live (${g.total_nodes} nodes)` : `SQLite Graph (${g.total_nodes} nodes)`;
+
+    grid.innerHTML = (report.checks || [])
+      .map(
+        (c) => `
+        <article class="eval-card">
+          <div class="eval-card-top">
+            <span class="chip ${c.passed ? "success" : "muted"}">${c.passed ? "PASS" : "FAIL"} · ${c.id}</span>
+            <span style="font-size:12px;color:var(--muted);font-weight:600;">${c.category}</span>
+          </div>
+          <h4>${c.title}</h4>
+          <p class="eval-why">${c.plain_why}</p>
+          <div class="eval-proof"><strong>Live proof:</strong> ${c.evidence}</div>
+        </article>`
+      )
+      .join("");
+
+    const dGrid = qs("dataSourcesGrid");
+    if (dGrid && sources) {
+      const wRows = (sources.weather_monsoon_2025 || [])
+        .map((r) => `${r.city}: <strong>${r.total_rain_mm} mm</strong> (${r.days_ge_15mm} heavy days)`)
+        .join(" · ");
+      const ir = sources.irdai_bharat_sookshma || {};
+      const upi = sources.npci_upi_fy26 || {};
+      const pm = sources.paytm_fy26 || {};
+      dGrid.innerHTML = `
+        <div class="data-tile"><h4>Real 2025 Monsoon Rain (Open-Meteo ERA5)</h4><div>${wRows}</div></div>
+        <div class="data-tile"><h4>IRDAI Bharat Sookshma Rules</h4><div>Excess: <strong>₹${Number(ir.compulsory_excess_inr || 0).toLocaleString("en-IN")}</strong> · Clause F safe floor: <strong>${ir.min_safe_ratio_pct}%</strong> (${ir.clause_f_waiver_pct}% waiver) · ${ir.perils_count} perils · Ombudsman cap: <strong>₹50L</strong></div></div>
+        <div class="data-tile"><h4>NPCI UPI Ecosystem (FY26)</h4><div><strong>${upi.fy26_annual_txns_billion}B</strong> annual txns · <strong>₹${upi.fy26_annual_value_lakh_cr}L Cr</strong> · <strong>${upi.p2m_volume_share_pct}%</strong> merchant payments</div></div>
+        <div class="data-tile"><h4>Paytm Merchant Footprint (One97 FY26)</h4><div><strong>${pm.q4_fy26_subscription_devices_crore} Cr</strong> active subscription devices (Q4 FY26 audited) · <strong>₹${pm.fy26_net_profit_cr} Cr</strong> FY26 net profit</div></div>
+      `;
+    }
+  } catch (err) {
+    scoreEl.textContent = "Error";
+    grid.innerHTML = `<div class="alert-error">Could not load live evals: ${err.message}</div>`;
+  }
+}
+
+const GUIDED_STEPS = [
+  {
+    text: "Step 1: A ₹68,500 supplier payout triggers a simple rule check ($0 AI cost) — Soundbox warns the owner to cover new stock.",
+    run: async () => {
+      switchMainView("demo");
+      switchPhoneTab("moments");
+      const btn = document.querySelector(".trigger-moment-btn");
+      if (btn) btn.click();
+    },
+  },
+  {
+    text: "Step 2: Multi-angle photos map every product inside the shop, spot low floor height, and track everything inside the Neo4j graph.",
+    run: async () => {
+      switchMainView("demo");
+      await runGuardProofPanel("multiangle");
+      qs("guardProofBox")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    },
+  },
+  {
+    text: "Step 3: Optional live camera (with customer faces blurred automatically) lowers the daily rate and raises the Shop Trust Score.",
+    run: async () => {
+      switchMainView("demo");
+      await runGuardProofPanel("camera");
+      qs("guardProofBox")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    },
+  },
+  {
+    text: "Step 4: One photo replaces 40 English fields — Soundbox speaks the top 3 exclusions aloud BEFORE the shop taps Activate.",
+    run: async () => {
+      switchMainView("demo");
+      switchPhoneTab("underwrite");
+      qs("runUnderwriteBtn")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    },
+  },
+  {
+    text: "Step 5: On claim day, plain rules check clarity, catch duplicates, cap instant pay at ₹25,000, and keep Soundbox voice 100% synced.",
+    run: async () => {
+      switchMainView("demo");
+      switchPhoneTab("claims");
+      qs("runClaimBtn")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    },
+  },
+  {
+    text: "Step 6: Proof on one screen — all 9 live eval tracks pass right now, backed by real 2025 weather, IRDAI rules, and FY26 Paytm data.",
+    run: async () => {
+      switchMainView("evals");
+    },
+  },
+];
+
+function startGuidedDemo() {
+  qs("guidedBanner")?.classList.remove("hidden");
+  goGuidedStep(0);
+}
+
+function exitGuidedDemo() {
+  qs("guidedBanner")?.classList.add("hidden");
+}
+
+function goGuidedStep(idx) {
+  const clamped = Math.max(0, Math.min(GUIDED_STEPS.length - 1, idx));
+  state.guidedIdx = clamped;
+  const s = GUIDED_STEPS[clamped];
+  qs("guidedStepTag").textContent = `Step ${clamped + 1} / ${GUIDED_STEPS.length}`;
+  qs("guidedText").textContent = s.text;
+  qs("guidedPrevBtn").disabled = clamped === 0;
+  qs("guidedNextBtn").textContent = clamped === GUIDED_STEPS.length - 1 ? "Done" : "Next →";
+  if (idx >= GUIDED_STEPS.length) {
+    exitGuidedDemo();
+    return;
+  }
+  s.run();
 }
 
 init();

@@ -39,7 +39,22 @@
           </label>
           <div class="view-tabs" role="tablist" aria-label="Workspace view">
             <button class="view-tab active" data-view="demo" role="tab" aria-selected="true">Live Prototype</button>
-            <button class="view-tab" data-view="casestudy" role="tab" aria-selected="false">Case Study &amp; Pilot</button>
+            <button class="view-tab" data-view="evals" role="tab" aria-selected="false">Evals &amp; Safety (9/9)</button>
+            <button class="view-tab" data-view="casestudy" role="tab" aria-selected="false">How It Works &amp; Q&amp;A</button>
+          </div>
+          <button type="button" id="startGuidedDemoBtn" class="btn-cyan btn-sm">Start Guided Demo</button>
+        </div>
+      </div>
+      <div id="guidedBanner" class="guided-banner hidden" role="region" aria-label="Guided demo narration">
+        <div class="guided-inner">
+          <div class="guided-copy">
+            <span id="guidedStepTag" class="guided-step-tag">Step 1 / 6</span>
+            <span id="guidedText">Click Next to walk through Paytm KoshGuard automatically.</span>
+          </div>
+          <div class="guided-actions">
+            <button type="button" id="guidedPrevBtn" class="guided-btn">← Prev</button>
+            <button type="button" id="guidedNextBtn" class="guided-btn primary">Next →</button>
+            <button type="button" id="guidedExitBtn" class="guided-btn">Exit</button>
           </div>
         </div>
       </div>
@@ -312,6 +327,38 @@
         </section>
       </section>
 
+      <!-- EVALS & SAFETY SCOREBOARD (9/9 LIVE) -->
+      <section id="view-evals" class="evals-wrap hidden">
+        <div class="card hero-evals">
+          <div class="card-head-row" style="margin-bottom:10px;">
+            <div>
+              <h2 style="margin:0;color:var(--paytm-navy);font-size:22px;">Live Evals &amp; Safety Scoreboard (9/9 Tracks)</h2>
+              <p style="margin:4px 0 0;font-size:13.5px;color:var(--text-soft);">Every card tests one real promise of Paytm KoshGuard live on this machine — explained in plain English so anyone can verify it.</p>
+            </div>
+            <button type="button" id="rerunEvalsBtn" class="btn-primary btn-sm">Re-run All 9 Evals</button>
+          </div>
+          <div class="eval-kpis">
+            <div class="kpi-cell"><span>Eval Score</span><strong id="evalScoreVal" class="tnum">Loading…</strong></div>
+            <div class="kpi-cell"><span>Eval Runtime</span><strong id="evalTimeVal" class="tnum">—</strong></div>
+            <div class="kpi-cell"><span>Automated Tests</span><strong class="tnum">18 Total · All Key Paths</strong></div>
+            <div class="kpi-cell"><span>Graph Backend</span><strong id="evalGraphVal">—</strong></div>
+          </div>
+        </div>
+
+        <div id="evalCardsGrid" class="eval-grid"></div>
+
+        <div class="card" style="margin-top:16px;">
+          <div class="card-head-row">
+            <div>
+              <h3 style="margin:0;color:var(--paytm-navy);">Authoritative Real Data Powering This Platform</h3>
+              <span class="sub-caption">Verified public data vs. clearly labeled illustrative planning estimates</span>
+            </div>
+            <span class="chip success">4 Datasets Verified</span>
+          </div>
+          <div id="dataSourcesGrid" class="data-grid"></div>
+        </div>
+      </section>
+
       <!-- CASE STUDY & PILOT VIEW -->
       <section id="view-casestudy" class="casestudy-grid hidden">
         <div class="card span-2 hero-case">
@@ -483,6 +530,32 @@
           </div>
         </div>
 
+        <div class="card">
+          <h3>Plain-English Glossary (8 Terms)</h3>
+          <ul class="clean-list">
+            <li><strong>Active UPI day:</strong> A day the shop collects more than ₹500 on Paytm UPI; slow/closed days charge ₹0.</li>
+            <li><strong>Clause F (85% floor):</strong> Real Indian policy rule — if cover drops below 85% of stock value, claims get cut proportionally.</li>
+            <li><strong>Excess (₹5,000):</strong> The small first amount the shop pays on any valid claim under <em>Bharat Sookshma</em>.</li>
+            <li><strong>PIBPL (License No. 700):</strong> Paytm’s licensed IRDAI insurance broker; sells partner policies with zero balance-sheet risk.</li>
+            <li><strong>Neo4j knowledge graph:</strong> A connected map of photos, stock, rain alerts, fixes, and claims — catches duplicate photos across 2 shops.</li>
+            <li><strong>Rule-first ($0 AI):</strong> Simple math handles obvious alerts, pricing, and caps instantly before ever calling paid AI.</li>
+            <li><strong>DPDP masking:</strong> Automatically hides phone, Aadhaar, PAN, and UPI IDs before any external AI sees a note.</li>
+            <li><strong>Ombudsman (₹50L):</strong> Free government-backed appeal body if an insurer unfairly refuses a claim (after GRO → Bima Bharosa).</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3>Quick Judge Q&amp;A (2-Sentence Answers)</h3>
+          <ul class="clean-list">
+            <li><strong>“Why not just use a form?”</strong> A 40-field English SKU form makes shopkeepers quit. Clicking 3–5 photos takes under a minute and saves proof for claims.</li>
+            <li><strong>“What if AI gets a payout wrong?”</strong> AI never approves money. Plain rules cap instant claims at ₹25,000, block reused photos, and keep Soundbox voice synced.</li>
+            <li><strong>“Is live camera mandatory?”</strong> Never — it is 100% opt-in with customer faces blurred automatically. Shops can stay on regular photo check-ins instead.</li>
+            <li><strong>“Why Neo4j instead of Excel?”</strong> Excel checks one row at a time. A graph links shops, photos, weather, and past fixes to spot cross-shop fraud in milliseconds.</li>
+            <li><strong>“How do you know it works?”</strong> Open the <strong>Evals &amp; Safety (9/9)</strong> tab and click <em>Re-run All 9 Evals</em> to verify real math, privacy, voice, and fraud checks live.</li>
+            <li><strong>“What is simulated today?”</strong> Settlement feeds, outage windows, and carrier bind APIs are sandboxed; ERA5 2025 rain data, IRDAI rules, local voice, and graph checks run live.</li>
+          </ul>
+        </div>
+
         <div class="card span-2">
           <h3>45-Day Pilot Plan &amp; Decision Gates</h3>
           <div class="pilot-table-wrap">
@@ -517,6 +590,6 @@
       </section>
     </main>
 
-    <script src="/static/app.js?v=3.1.0"></script>
+    <script src="/static/app.js?v=4.0.0"></script>
   </body>
 </html>

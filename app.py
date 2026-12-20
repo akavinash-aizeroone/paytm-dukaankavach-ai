@@ -46,7 +46,7 @@ STATIC_DIR = BASE_DIR / "static"
 app = FastAPI(
     title="Paytm KoshGuard API",
     description="Claim-first merchant insurance prototype for Paytm Build for India AI Hackathon",
-    version="3.1.0",
+    version="4.0.0",
 )
 
 GRAPH = get_graph_store()
@@ -307,6 +307,40 @@ async def claim_assess(
         return JSONResponse(result)
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"Claim Assessment Error: {exc}") from exc
+
+
+@app.get("/api/evals")
+def get_live_evals() -> dict[str, Any]:
+    """Run all 9 guiding eval tracks live and return plain-English evidence for the visual scoreboard."""
+    from evals.run_evals import run_eval_report
+
+    return run_eval_report()
+
+
+@app.get("/api/data-sources")
+def get_data_sources() -> dict[str, Any]:
+    """Return authoritative datasets powering Paytm KoshGuard (ERA5 weather, IRDAI rules, NPCI/Paytm FY26)."""
+    import json
+
+    auth_dir = BASE_DIR / "data" / "authoritative"
+    weather = json.loads((auth_dir / "weather_monsoon_2025_karnataka.json").read_text(encoding="utf-8"))
+    irdai = json.loads((auth_dir / "irdai_bharat_sookshma_rules.json").read_text(encoding="utf-8"))
+    bench = json.loads((auth_dir / "npci_upi_and_paytm_benchmarks.json").read_text(encoding="utf-8"))
+    return {
+        "weather_monsoon_2025": weather["records"],
+        "irdai_bharat_sookshma": {
+            "max_sum_insured_inr": irdai["max_sum_insured_per_location_inr"],
+            "compulsory_excess_inr": irdai["compulsory_excess_inr"],
+            "clause_f_waiver_pct": irdai["clause_f_underinsurance"]["waiver_pct"],
+            "min_safe_ratio_pct": int(irdai["clause_f_underinsurance"]["min_safe_si_to_value_ratio"] * 100),
+            "theft_window_days": irdai["theft_rule"]["covered_window_days"],
+            "perils_count": len(irdai["standard_covered_perils"]),
+            "ombudsman_limit_inr": irdai["grievance_escalation"]["ombudsman_claim_limit_inr"],
+            "sandbox_framework": irdai["sandbox_framework"],
+        },
+        "npci_upi_fy26": bench["npci_upi_stats"],
+        "paytm_fy26": bench["paytm_one97_benchmarks"],
+    }
 
 
 @app.get("/api/eval-redteam")

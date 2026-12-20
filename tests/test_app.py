@@ -445,6 +445,22 @@ def test_multi_angle_monitoring_and_trust_history():
     assert len(hd["products"]) >= 4
 
 
+def test_live_evals_and_data_sources_endpoints():
+    e = client.get("/api/evals")
+    assert e.status_code == 200
+    body = e.json()
+    assert body["passed"] == 9
+    assert body["total"] == 9
+    assert len(body["checks"]) == 9
+
+    d = client.get("/api/data-sources")
+    assert d.status_code == 200
+    db = d.json()
+    assert len(db["weather_monsoon_2025"]) == 3
+    assert db["irdai_bharat_sookshma"]["min_safe_ratio_pct"] == 85
+    assert db["paytm_fy26"]["q4_fy26_subscription_devices_crore"] == 1.51
+
+
 def test_live_ai_moment_and_underwriting_if_key_present():
     if not _get_mistral_keys():
         return

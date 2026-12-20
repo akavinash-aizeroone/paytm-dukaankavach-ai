@@ -1,5 +1,13 @@
 # Changelog — Paytm KoshGuard
 
+## v4.0.0 — 2026-12-20
+- **Self-Explaining Platform & Live 9/9 Eval Scoreboard:**
+  - Added `GET /api/evals` (live structured execution of all 9 eval tracks with plain-English explanations) and `GET /api/data-sources` (ERA5 2025 monsoon data, IRDAI *Bharat Sookshma* rules, NPCI UPI FY26, One97 Q4 FY26 `1.51 Cr` devices).
+  - Upgraded UI to 3 tabs: **Live Prototype**, **Evals & Safety (9/9)** (visual green scoreboard + authoritative data tiles), and **How It Works & Q&A** (layman SVG diagrams + 8-term Glossary + 6 short judge Q&A answers).
+  - Added 1-click **Start Guided Demo** narrator bar walking step-by-step through the full product story automatically.
+  - Mirrored 9/9 eval scoreboard, 8-term glossary, and 6-question cheat sheet into `submission-pack.html`.
+  - Saved Phase 2 final product plan in `docs/scaffolding/05_V4_FINAL_PRODUCT_PLAN.md`.
+
 ## v3.1.0 — 2026-12-20
 - **Continuous Underwriting & Full Shop History Graph (`lifecycle_engine.py`, `graph_store.py`):**
   - Added multi-angle shop photo inventory aggregation (`POST /api/multi-angle-assess`) capturing product lots, shelf elevation, photo angles, and peril risk inside Neo4j/SQLite graph (`KG_PhotoAngle`, `KG_ProductItem`, `KG_Hazard`).
