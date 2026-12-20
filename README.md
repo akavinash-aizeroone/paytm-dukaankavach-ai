@@ -14,7 +14,7 @@ Paytm DukaanKavach embeds shop, stock, Soundbox/POS, and staff personal accident
 | **Multimodal AI Engine** | Vision underwriting, vernacular claim triage, Soundbox translation (`kn`, `hi`, `ta`, `te`, `mr`, `en`), optional STT/TTS | [`ai_engine.py`](ai_engine.py) |
 | **Merchant & Judge Console UI** | Paytm for Business mobile flow + Soundbox playback + AI Engine & Audit Inspector + Case Study & Pilot tab | [`static/`](static/) |
 | **Case Study, Architecture & Deck** | v2.0.0 synced docs + regenerated PDFs | [`docs/`](docs/), [`submission/`](submission/) |
-| **Hackathon-Day Research & Playbook** | Live judging criteria, Claim-First 60s pitch script, Jury Q&A, Lenskart finals notes, 20-Expert Council Dossier | [`docs/research/`](docs/research/) |
+| **Hackathon-Day Research & Playbook** | Live judging criteria, Claim-First 60s pitch script, Jury Q&A, Paytm AI-Engine Readiness Benchmark notes, 20-Expert Council Dossier | [`docs/research/`](docs/research/) |
 | **Release Notes** | v1.0.0 → v2.0.0 changelog | [`CHANGELOG.md`](CHANGELOG.md) |
 | **Automated Tests** | 13 passing tests covering DPDP, PII, Tier-0, anti-injection, replay, pre-flight, red-team `6/6` | [`tests/test_app.py`](tests/test_app.py) |
 

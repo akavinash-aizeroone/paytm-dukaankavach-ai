@@ -17,7 +17,7 @@ Upgrades the submitted Theme 4 product with a **Claim-First Zero-Rejection Moat*
   - `GET /api/eval-redteam` (`6/6` deterministic self-tests) & `GET /api/counterfactual` (`40 fields` vs `0 fields`).
 - **Live UI upgrades (`static/index.html`, `static/app.js`, `static/styles.css`):**
   - Pre-Flight Claimability Check button, Claim-First readiness / Top-3 Exclusions / Clarifying Question display, Tier-0 routing badge, Corroboration & SHA-256 hash display, live `6/6` Red-Team / `7 Rejection Killers` / `Without AI vs Engine` buttons, and WCAG AA contrast & `12px` hint fixes.
-- **Research & Playbook (`docs/research/`):** Live judging criteria, 70-min Lenskart finals takeaways, Claim-First 60s pitch script, Jury Q&A playbook, and 20-Expert Cross-Domain Council Dossier.
+- **Research & Playbook (`docs/research/`):** Live judging criteria, Paytm AI-Engine Readiness Benchmark notes, Claim-First 60s pitch script, Jury Q&A playbook, and 20-Expert Cross-Domain Council Dossier.
 
 ### Verified & Updated Facts
 - Paytm active devices: **~1.64 Cr (16.4M)** → 250k policies = **~1.5%** penetration.

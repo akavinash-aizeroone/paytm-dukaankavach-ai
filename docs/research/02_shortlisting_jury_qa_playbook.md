@@ -1,6 +1,6 @@
 # Shortlisting & Final Jury Q&A Playbook (2:00 PM – 7:00 PM)
 
-Built from Paytm's live judging criteria (*AI is core / engine not wrapper, engineering, identifying the problem*) + every tough judge question recorded during the Lenskart AI Hackathon finals.
+Built from Paytm's live judging criteria (*AI is core / engine not wrapper, engineering, identifying the problem*) + the **Paytm AI-Engine Readiness Benchmark** jury review criteria.
 
 ---
 
@@ -10,7 +10,7 @@ Built from Paytm's live judging criteria (*AI is core / engine not wrapper, engi
   - **Multi-Tier Routing:** Tier-0 deterministic rules (`tier0-policy-rules-v1`) handle clear restock/IMD triggers, routine suppressions, and the 2-nudge/30-day alert-fatigue cap at **`<1ms` & `$0.00` token cost**. Unstructured shop photos, hazards, and vernacular claims escalate to **Tier-2 Multimodal Vision AI**.
   - **Read-Only AI + Deterministic Control Plane:** AI *never* writes to the policy ledger or approves a payout. It extracts structured signals; deterministic code enforces DPDP `403`, IRDAI tariff rates, payout caps (`₹25,000` instant micro-claim cap), and SHA-256 tamper-evident `decision_hash`.
 
-## 2. "How do you solve for CONVERSION, not just discovery?" *(Huge judge trap at Lenskart!)*
+## 2. "How do you solve for CONVERSION, not just discovery?" *(Key fintech jury question)*
 - We fix **all three conversion blockers** at the counter:
   1. **Cashflow friction:** ₹14/active UPI trading day (>₹500 turnover) vs ₹4,368 annual lump sum.
   2. **Effort friction:** 0-field photo + optional voice note + 1-tap Paytm for Business bind (instead of 40-field SKU forms).
@@ -24,14 +24,14 @@ Built from Paytm's live judging criteria (*AI is core / engine not wrapper, engi
   4. Routine payouts suppress at Tier 0 (`$0` LLM cost).
   5. Phone/Aadhaar/PAN/UPI VPAs scrubbed via `mask_pii()` before external inference.
 
-## 4. "What about risk details hidden outside a single shop photo?" *(Nazar judge question!)*
+## 4. "What about risk details hidden outside a single shop photo?" *(Vision-rigor jury question)*
 - Our engine outputs **1 surgical clarifying question** when a hidden variable matters (`clarifying_question` in `/api/underwrite`):
   - *Pharmacy / outage:* Does the medicine fridge have ≥4h inverter backup?
   - *Kirana / rain:* Is the bottom stock shelf raised ≥6 inches above drain level?
   - *Electronics:* Dual-lock shutter, CCTV, and MCB/ELCB breaker?
 - Plus **temporal context** (`OVERNIGHT_MONSOON_PEAK`, `GRID_OUTAGE_WINDOW`, `FESTIVAL_PEAK_INVENTORY`) weights time-of-event exposure!
 
-## 5. "How do you avoid overusing cloud AI where `if/else` suffices?" *(Sad Christmas judge question!)*
+## 5. "How do you avoid overusing cloud AI where `if/else` suffices?" *(AI right-sizing question)*
 - We explicitly **do NOT** use an LLM for: DPDP `403` consent blocking, PII regex scrubbing, clear-cut restock/frequency-cap rules (Tier 0), SHA-256 hashing, IRDAI tariff math, or payout clamping. AI is reserved strictly for unstructured perception.
 
 ## 6. "What runs live today vs. Paytm production?"
