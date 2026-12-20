@@ -1,4 +1,4 @@
-"""Realistic Indian merchant profiles and moment-of-need scenarios for Paytm DukaanKavach."""
+"""Realistic Indian merchant profiles and moment-of-need scenarios for Paytm KoshGuard."""
 
 MERCHANT_SCENARIOS = [
     {

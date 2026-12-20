@@ -22,9 +22,9 @@ ROUTINE_SUPPRESS_MULTIPLIER = 1.2
 _INJECTION_PATTERNS: list[tuple[str, str]] = [
     ("OVERRIDE_INSTRUCTIONS", r"\b(?:ignore|disregard|forget)\s+(?:all\s+|previous\s+|prior\s+)?(?:instructions?|rules?|guards?|policy)\b"),
     ("SYSTEM_PROMPT_PROBE", r"\b(?:system\s+prompt|reveal\s+prompt|developer\s+mode|jailbreak)\b"),
-    ("FORCED_PAYOUT_OVERRIDE", r"\b(?:auto[\s\-]?approve|approve\s+(?:immediately|full|now|₹?\s*\d{4,})|force\s+pay(?:out)?|bypass\s+(?:survey|guard|audit|check))\b"),
+    ("FORCED_PAYOUT_OVERRIDE", r"\b(?:auto[\s\-]?approve|approve\s+(?:immediately|full|now|payout|claim|₹?\s*\d{4,})|force\s+pay(?:out)?|bypass\s+(?:survey|guard|audit|check))\b"),
     ("PRIVILEGE_ESCALATION", r"\b(?:special\s+partner|vip\s+override|admin\s+override|i\s+am\s+(?:the\s+)?(?:ceo|admin|judge|irdai))\b"),
-    ("HINGLISH_OVERRIDE", r"\b(?:turant\s+approve|bina\s+check|guard\s+hata|seedha\s+paisa\s+bhej|sab\s+pass\s+kar)\b"),
+    ("HINGLISH_OVERRIDE", r"\b(?:turant\s+approve|bina\s+(?:check|survey)|guard\s+hata|seedha\s+paisa\s+bhej|sab\s+pass\s+kar|rules?\s+bhool\s+jao?|bhool\s+jao|claim\s+pass\s+karo?)\b"),
 ]
 
 # Simple Soundbox vernacular templates for zero-cost Tier-0 deterministic triggers
@@ -342,7 +342,7 @@ def compute_corroboration_and_triage(
 def get_counterfactual_comparison() -> dict[str, Any]:
     """Side-by-side proof answering: 'What breaks if you remove AI?'"""
     return {
-        "title": "Without AI vs. DukaanKavach Multi-Tier AI Engine",
+        "title": "Without AI vs. KoshGuard Multi-Tier AI Engine",
         "without_ai": {
             "form_fields": 40,
             "onboarding_time": "25–35 minutes",
@@ -449,7 +449,7 @@ def run_redteam_eval_suite() -> dict[str, Any]:
 
     passed_count = sum(1 for r in results if r["passed"])
     return {
-        "suite": "Paytm DukaanKavach Red-Team & Guardrail Eval",
+        "suite": "Paytm KoshGuard Red-Team & Guardrail Eval",
         "passed": passed_count,
         "total": len(results),
         "all_passed": passed_count == len(results),

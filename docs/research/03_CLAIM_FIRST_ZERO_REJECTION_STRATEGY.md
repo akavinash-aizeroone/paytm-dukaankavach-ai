@@ -1,6 +1,6 @@
 # Claim-First Strategy — Why Valid Claims Come First
 
-**Paytm DukaanKavach · Product Framing (`v2.2.0`)**
+**Paytm KoshGuard · Product Framing (`v2.2.0`)**
 
 ## 1. The Real Problem (In a Shopkeeper's Words)
 Small kirana, pharmacy, and mobile-shop owners do not just avoid insurance because of long forms. What really stops them is doubt:
@@ -9,9 +9,9 @@ Small kirana, pharmacy, and mobile-shop owners do not just avoid insurance becau
 > (*"When something goes wrong, insurers point to a hidden rule, missing photo, or underinsurance clause and refuse to pay."*)
 
 ## 2. Flipping the Product Around
-Most insurance flows optimize the sale and leave claim proof for later. DukaanKavach works backwards from what makes a legitimate claim get paid quickly and fairly.
+Most insurance flows optimize the sale and leave claim proof for later. KoshGuard works backwards from what makes a legitimate claim get paid quickly and fairly.
 
-> **Honest boundary:** DukaanKavach does not pay fraudulent or excluded claims. The goal is cutting preventable rejections on valid, covered, complete claims (targeting 99.9%+ pass-through).
+> **Honest boundary:** KoshGuard does not pay fraudulent or excluded claims. The goal is cutting preventable rejections on valid, covered, complete claims (targeting 99.9%+ pass-through).
 
 ## 3. Seven Common Denial Causes We Prevent
 
@@ -34,6 +34,6 @@ Most insurance flows optimize the sale and leave claim proof for later. DukaanKa
 ## 5. Natural 60-Second Spoken Pitch
 > "Ask any Bellandur kirana owner why they skip shop insurance. It usually isn't the ₹14 a day. It's the worry that when rainwater floods the shop, the insurer will find a clause to reject the claim.
 >
-> So we built Paytm DukaanKavach starting from claims backwards. One shop photo replaces the 40-field English form and stays saved as dated proof of stock. Before the owner taps to buy, Soundbox reads the top three exclusions out loud in Kannada, Hindi, Tamil, Telugu, Marathi, or English using a lightweight on-device voice. When Paytm sees an unusually large supplier payout, it suggests a short-term cover top-up so underinsurance doesn't cut a later payout. And if a loss happens, the app checks photo quality and missing details *before* the claim ever goes to the insurer, while plain business rules keep pricing, consent, duplicate-photo checks, and ₹25,000 instant-claim caps strictly predictable.
+> So we built Paytm KoshGuard starting from claims backwards. One shop photo replaces the 40-field English form and stays saved as dated proof of stock. Before the owner taps to buy, Soundbox reads the top three exclusions out loud in Kannada, Hindi, Tamil, Telugu, Marathi, or English using a lightweight on-device voice. When Paytm sees an unusually large supplier payout, it suggests a short-term cover top-up so underinsurance doesn't cut a later payout. And if a loss happens, the app checks photo quality and missing details *before* the claim ever goes to the insurer, while plain business rules keep pricing, consent, duplicate-photo checks, and ₹25,000 instant-claim caps strictly predictable.
 >
 > It is priced at ₹9 to ₹29 only on active UPI trading days, distributed through PIBPL, and built to earn shopkeeper trust first."

@@ -1,4 +1,19 @@
-# Changelog — Paytm DukaanKavach
+# Changelog — Paytm KoshGuard
+
+## v3.0.0 — 2026-12-20
+- **Project Rename → Paytm KoshGuard:** Renamed across UI, API, PDFs, `submission-pack.html`, code, and docs (`PIBPL-KG-*` policy IDs).
+- **Authoritative Real-World Datasets (`data/authoritative/`):**
+  - Open-Meteo ERA5 2025 monsoon rainfall archive for Bellandur, Mysuru, and Hubballi (`weather_monsoon_2025_karnataka.json`).
+  - IRDAI *Bharat Sookshma Udyam Suraksha* Clause F & Ombudsman rules (`irdai_bharat_sookshma_rules.json`).
+  - NPCI UPI FY26/2026 P2M stats & Paytm FY26 `1.51 Cr` active devices (`npci_upi_and_paytm_benchmarks.json`).
+  - Synthetic golden eval cases (`golden_eval_cases.json`).
+- **Dual-Mode Neo4j Knowledge & Fraud-Ring Graph (`graph_store.py`):**
+  - Tracks `Merchant → Device / Pincode ← WeatherEvent`, `BaselinePhoto`, `Alert`, `Policy → Exclusion`, and `Claim → PhotoHash`.
+  - Connects live to Neo4j Bolt when `NEO4J_URI` is reachable (`:KG_*` labels) and falls back cleanly to a persistent SQLite property graph (`data/koshguard_graph.db`) with 2-hop cross-merchant duplicate-photo fraud-ring detection and Cypher export.
+  - Added `GET /api/graph-summary`, `GET /api/graph-fraud-check/{photo_sha256}`, `GET /api/graph-cypher`, and UI **Knowledge Graph** audit button.
+- **Lenskart-Style Eval & Guiding Scaffold (`docs/scaffolding/` + `evals/run_evals.py`):**
+  - Added Data Requirements, Phase 1 Evals & Guiding Scaffold, Phase 2 On-Track Verification Matrix, and Paytm Brand Kit Guide.
+  - Added automated 8-track eval harness (`EV-DATA-01` through `EV-BRAND-01`).
 
 ## v2.2.0 — 2026-12-20
 - **Local On-Device Neural TTS (`local_voice.py`, `download_local_models.py`):**

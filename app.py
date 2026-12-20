@@ -1,4 +1,4 @@
-"""Paytm DukaanKavach — FastAPI server for Moment-of-Need Merchant AI Insurance."""
+"""Paytm KoshGuard — FastAPI server for Moment-of-Need Merchant AI Insurance."""
 
 from __future__ import annotations
 
@@ -30,15 +30,21 @@ from engine_guards import (
     get_counterfactual_comparison,
     run_redteam_eval_suite,
 )
+from graph_store import get_graph_store
 
 BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
 
 app = FastAPI(
-    title="Paytm DukaanKavach API",
-    description="AI-first moment-of-need merchant insurance prototype for Paytm Build for India AI Hackathon",
-    version="2.2.0",
+    title="Paytm KoshGuard API",
+    description="Claim-first merchant insurance prototype for Paytm Build for India AI Hackathon",
+    version="3.0.0",
 )
+
+GRAPH = get_graph_store()
+for _sc in MERCHANT_SCENARIOS:
+    GRAPH.record_merchant(_sc)
+GRAPH.seed_authoritative_weather()
 
 app.add_middleware(
     CORSMiddleware,
@@ -150,6 +156,14 @@ async def underwrite_shop(
         bhash = result.get("integrity_audit", {}).get("image_sha256")
         if bhash:
             BASELINE_PHOTO_HASHES[merchant_id] = bhash
+            GRAPH.record_underwrite(
+                merchant_id=merchant_id,
+                image_sha256=bhash,
+                decision_hash=result.get("integrity_audit", {}).get("decision_hash", ""),
+                daily_rate=result["regulated_quote"]["daily_micro_deduction_inr"],
+                sum_insured=result["regulated_quote"]["sum_insured_breakdown_inr"]["total"],
+                exclusions=result.get("claim_first_readiness", {}).get("plain_language_exclusions_top3", []),
+            )
         return JSONResponse(result)
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"AI Underwriting Error: {exc}") from exc
@@ -170,6 +184,13 @@ async def moment_trigger(req: MomentTriggerRequest) -> JSONResponse:
             language=req.language,
             nudges_last_30d=req.nudges_last_30d,
         )
+        t = result.get("trigger", {})
+        GRAPH.record_alert(
+            merchant_id=req.merchant_id,
+            event_title=req.event_title,
+            decision="SEND_PROMPT" if t.get("should_trigger") else "STAY_QUIET",
+            llm_called=bool(result.get("routing_meta", {}).get("llm_called", False)),
+        )
         return JSONResponse(result)
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"Moment Trigger Error: {exc}") from exc
@@ -177,7 +198,7 @@ async def moment_trigger(req: MomentTriggerRequest) -> JSONResponse:
 
 @app.post("/api/bind-policy")
 def bind_policy(req: BindPolicyRequest) -> dict[str, Any]:
-    policy_no = f"PIBPL-DK-{uuid.uuid4().hex[:8].upper()}"
+    policy_no = f"PIBPL-KG-{uuid.uuid4().hex[:8].upper()}"
     issued_at = datetime.now(timezone.utc).isoformat()
     record = {
         "policy_number": policy_no,
@@ -195,6 +216,7 @@ def bind_policy(req: BindPolicyRequest) -> dict[str, Any]:
     }
     record["decision_hash"] = build_decision_hash(record)
     ACTIVE_POLICIES[req.merchant_id] = record
+    GRAPH.record_policy(policy_no, req.merchant_id, req.insurer_partner, req.sum_insured_inr, req.daily_micro_deduction_inr)
     return record
 
 
@@ -240,7 +262,20 @@ async def claim_assess(
                 "merchant_id": merchant_id,
                 "seen_at": datetime.now(timezone.utc).isoformat(),
             }
-        result["policy_number"] = active["policy_number"] if active else "PIBPL-DK-SANDBOX"
+        policy_number = active["policy_number"] if active else "PIBPL-KG-SANDBOX"
+        result["policy_number"] = policy_number
+        if img_hash:
+            claim_id = f"CLM-{uuid.uuid4().hex[:8].upper()}"
+            result["claim_id"] = claim_id
+            result["graph_fraud_check"] = GRAPH.record_claim(
+                claim_id=claim_id,
+                merchant_id=merchant_id,
+                policy_number=policy_number,
+                image_sha256=img_hash,
+                decision=result["claim_assessment"]["triage_decision"],
+                payout_inr=result["claim_assessment"]["recommended_fast_track_payout_inr"],
+                decision_hash=result.get("integrity_audit", {}).get("decision_hash", ""),
+            )
         return JSONResponse(result)
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"Claim Assessment Error: {exc}") from exc
@@ -258,9 +293,27 @@ def counterfactual() -> dict[str, Any]:
     return get_counterfactual_comparison()
 
 
+@app.get("/api/graph-summary")
+def graph_summary() -> dict[str, Any]:
+    """Return live Neo4j / SQLite property-graph counts (merchants, policies, claims, weather)."""
+    return GRAPH.get_summary()
+
+
+@app.get("/api/graph-fraud-check/{photo_sha256}")
+def graph_fraud_check(photo_sha256: str) -> dict[str, Any]:
+    """2-hop Neo4j/graph query detecting cross-merchant duplicate damage photos."""
+    return GRAPH.find_shared_photo_links(photo_sha256)
+
+
+@app.get("/api/graph-cypher")
+def graph_cypher() -> Response:
+    """Export idempotent Cypher statements to import the KoshGuard graph into Neo4j."""
+    return Response(content=GRAPH.export_cypher(), media_type="text/plain")
+
+
 @app.get("/api/rejection-taxonomy")
 def rejection_taxonomy() -> dict[str, Any]:
-    """Return the 7 preventable SME claim-rejection causes and DukaanKavach's architectural eliminators."""
+    """Return the 7 preventable SME claim-rejection causes and KoshGuard's preventers."""
     return {
         "north_star_metric": "99.9%+ valid-claim pass-through (zero preventable rejections; fraud & excluded perils still blocked)",
         "preventable_rejection_target": "< 0.1%",
@@ -376,5 +429,5 @@ if __name__ == "__main__":
     import uvicorn
 
     port = int(os.environ.get("PORT") or pick_free_unstandard_port())
-    print(f"Paytm DukaanKavach running at http://127.0.0.1:{port}", flush=True)
+    print(f"Paytm KoshGuard running at http://127.0.0.1:{port}", flush=True)
     uvicorn.run("app:app", host="127.0.0.1", port=port, reload=False)

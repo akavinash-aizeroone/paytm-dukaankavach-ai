@@ -1,4 +1,4 @@
-"""Local on-device neural TTS engine for Paytm DukaanKavach (Apple Silicon / 8 GB RAM friendly).
+"""Local on-device neural TTS engine for Paytm KoshGuard (Apple Silicon / 8 GB RAM friendly).
 
 Routing:
 - English (`en`) & Hindi (`hi`)  -> Kokoro-82M v1.0 (fp16 ONNX, natural StyleTTS2 prosody)

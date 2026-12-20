@@ -5,7 +5,7 @@
 ## Core Judging Pillars (Verbatim User Note)
 > "AI is core if AI is out no product exists - AI has to be engine (not wrapper/wrapper only), engineering, identifying problem - these are main judging criteria"
 
-## Breakdown & Direct Audit Lens for Paytm DukaanKavach
+## Breakdown & Direct Audit Lens for Paytm KoshGuard
 1. **AI Is Core / Engine (NOT a Wrapper):**
    - **Test:** *If you remove the AI, does the product collapse completely?*
    - **Strengths today:** Multimodal vision underwriting estimates visible stock/hazards from raw shop photos + vernacular audio; claim triage cross-checks damage photos against weather/grid advisories & policy SI.

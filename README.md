@@ -1,8 +1,8 @@
-# Paytm DukaanKavach — Simple, Claim-First Shop Insurance
+# Paytm KoshGuard — Simple, Claim-First Shop Insurance
 
 **Paytm Build for India AI Hackathon (Bengaluru) · Theme 4: Insurance, from afterthought to default**
 
-Most small Indian shopkeepers avoid commercial insurance because of three practical fears: surprise claim rejections, long English forms, and large annual bills. **Paytm DukaanKavach** embeds shop, stock, Soundbox/POS, and staff accident cover inside Paytm for Business at **₹9–₹29 per active UPI trading day**, distributed through **Paytm Insurance Broking Pvt. Ltd. (PIBPL, IRDAI Direct Broker, License No. 700)**.
+Most small Indian shopkeepers avoid commercial insurance because of three practical fears: surprise claim rejections, long English forms, and large annual bills. **Paytm KoshGuard** embeds shop, stock, Soundbox/POS, and staff accident cover inside Paytm for Business at **₹9–₹29 per active UPI trading day**, distributed through **Paytm Insurance Broking Pvt. Ltd. (PIBPL, IRDAI Direct Broker, License No. 700)**.
 
 ## How the Product Works
 - **One photo to quote:** Upload a shop photo instead of filling a 40-field SKU inventory sheet.

@@ -1,4 +1,4 @@
-# Paytm DukaanKavach — One-Page Product Pitch
+# Paytm KoshGuard — One-Page Product Pitch
 
 **Paytm Build for India AI Hackathon, Bengaluru · Theme 4: Insurance, from afterthought to default**  
 **By:** Amarendra Kumar Avinash (Solo) · **Repo:** https://github.com/akavinash-aizeroone/paytm-dukaankavach-ai
@@ -11,7 +11,7 @@ Most small kiranas, pharmacies, and mobile shops hold ₹1.5L to ₹10L+ of stoc
 When you talk to shopkeepers, the hesitation comes down to three things. First, they do not trust claims will actually get paid. Buried clauses like a ₹5,000 excess, a 7-day theft waiting rule, or an underinsurance deduction catch owners off guard after a loss. Second, standard SME policies ask them to fill 40-field English forms listing inventory by SKU. Third, paying ₹3,500 to ₹6,000 upfront pulls cash straight out of daily restocking.
 
 ## The Product
-**Paytm DukaanKavach** puts simple shop, stock, hardware, and staff accident cover inside Paytm for Business. Merchants pay **₹9 to ₹29 a day, only on active UPI trading days** (days with turnover above ₹500). No annual lump sum, no 40-field form.
+**Paytm KoshGuard** puts simple shop, stock, hardware, and staff accident cover inside Paytm for Business. Merchants pay **₹9 to ₹29 a day, only on active UPI trading days** (days with turnover above ₹500). No annual lump sum, no 40-field form.
 
 Instead of selling a policy and hoping claims work out later, the product is designed starting from what makes a valid claim get paid:
 

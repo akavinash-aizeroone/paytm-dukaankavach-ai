@@ -1,0 +1,46 @@
+{
+  "schema_version": "1.0",
+  "source": "IRDAI standardized Bharat Sookshma Udyam Suraksha product wording & CIOINS Ombudsman rules",
+  "reference_urls": [
+    "https://www.newindia.co.in/",
+    "https://www.universalsompo.com/",
+    "https://www.cioins.co.in/",
+    "https://bimabharosa.irdai.gov.in/"
+  ],
+  "verified_at": "2026-12-20",
+  "max_sum_insured_per_location_inr": 50000000,
+  "compulsory_excess_inr": 5000,
+  "clause_f_underinsurance": {
+    "waiver_pct": 15,
+    "min_safe_si_to_value_ratio": 0.85,
+    "max_safe_value_to_si_ratio": 1.1765,
+    "summary": "Underinsurance up to 15% is waived. If Sum Insured is below 85% of actual replacement value, proportional payout reduction applies."
+  },
+  "theft_rule": {
+    "covered_window_days": 7,
+    "condition": "Covered only if occurring within 7 days of, and proximately caused by, an insured peril."
+  },
+  "standard_covered_perils": [
+    "Fire, spontaneous combustion, or natural heating",
+    "Explosion or implosion",
+    "Lightning",
+    "Earthquake, volcanic eruption, or other convulsions of nature",
+    "Storm, cyclone, typhoon, tempest, hurricane, tornado, tsunami, flood, and inundation",
+    "Subsidence of land, landslide, or rockslide",
+    "Bush fire, forest fire, or jungle fire",
+    "Impact damage by external physical objects",
+    "Missile testing operations",
+    "Riot, strike, and malicious damage",
+    "Acts of terrorism",
+    "Bursting or overflowing of water tanks, apparatus, and pipes",
+    "Leakage from automatic sprinkler installations"
+  ],
+  "grievance_escalation": {
+    "tier_1": "Insurer Grievance Redressal Officer (GRO)",
+    "tier_2": "IRDAI Bima Bharosa portal",
+    "tier_3": "Insurance Ombudsman",
+    "ombudsman_claim_limit_inr": 5000000
+  },
+  "sandbox_framework": "IRDAI (Regulatory Sandbox) Regulations, 2025",
+  "privacy_framework": "Digital Personal Data Protection Act, 2023 (penalties up to ₹250 Cr)"
+}

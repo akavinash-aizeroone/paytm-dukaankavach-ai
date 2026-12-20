@@ -1,4 +1,4 @@
-# Paytm DukaanKavach — Case Study & Pilot Plan
+# Paytm KoshGuard — Case Study & Pilot Plan
 
 **Theme 4:** Insurance, from afterthought to default (Merchant business cover + moment-of-need protection)  
 **Distribution Entity:** Paytm Insurance Broking Pvt. Ltd. (PIBPL, IRDAI Direct Broker, License No. 700)  
@@ -22,7 +22,7 @@ The gap is not just about long forms. Talk to shopkeepers and the same three blo
 ---
 
 ## 2. Designing From Claims Backwards
-> **Honest boundary:** DukaanKavach does not pay fraudulent or excluded claims. The goal is to cut preventable rejections on valid, covered, complete claims (targeting 99.9%+ pass-through).
+> **Honest boundary:** KoshGuard does not pay fraudulent or excluded claims. The goal is to cut preventable rejections on valid, covered, complete claims (targeting 99.9%+ pass-through).
 
 Seven common reasons small-shop claims fail, and how the product prevents each one:
 
@@ -41,7 +41,7 @@ Seven common reasons small-shop claims fail, and how the product prevents each o
 ## 3. Product Design: What AI Does vs. What Rules Do
 Without AI, onboarding snaps back to a 40-field English inventory form, flat guesswork pricing, hidden exclusions, and slow manual claim triage.
 
-Still, an AI product manager's job is knowing where **not** to call a model. DukaanKavach splits responsibilities cleanly:
+Still, an AI product manager's job is knowing where **not** to call a model. KoshGuard splits responsibilities cleanly:
 
 - **Plain business rules handle routine decisions** (instant, predictable, near-zero cost): spotting clear 2.5x restock spikes, matching active weather alerts, suppressing low-signal days, enforcing a cap of two nudges per 30 days, checking opt-in consent, calculating regulated premiums, blocking duplicate or manipulated photos, and capping instant micro-claim payouts at ₹25,000.
 - **AI handles messy real-world inputs:** reading shop photos for approximate stock value and visible risks, asking one focused follow-up question when a photo leaves something unclear (such as shelf height, inverter backup hours, or shutter security), understanding spoken notes in regional languages, and generating natural Soundbox voice announcements using local on-device speech models.

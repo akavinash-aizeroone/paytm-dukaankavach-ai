@@ -1,4 +1,4 @@
-"""Live AI Underwriting, Moment-of-Need Triggering, and Claims Triage Engine for Paytm DukaanKavach."""
+"""Live AI Underwriting, Moment-of-Need Triggering, and Claims Triage Engine for Paytm KoshGuard."""
 
 from __future__ import annotations
 
@@ -383,7 +383,7 @@ def compute_regulated_quote(ai_assessment: dict[str, Any], daily_avg_upi_inr: in
         product_name = "Digit Shopkeeper Package + Display & Staff GPA"
     else:
         partner = "Bajaj Allianz General Insurance"
-        product_name = "Paytm DukaanKavach SME Stock, Fire/Flood & Staff Cover"
+        product_name = "Paytm KoshGuard SME Stock, Fire/Flood & Staff Cover"
 
     affordability_pct = round((daily_sachet / max(1, daily_avg_upi_inr)) * 100, 2)
 
@@ -420,7 +420,7 @@ async def run_shop_underwriting(
     image_url = encode_image_data_url(image_bytes, mime_type)
 
     system_prompt = (
-        "You are Paytm DukaanKavach's AI Micro-Insurance Underwriting Engine for Indian SMB merchants.\n"
+        "You are Paytm KoshGuard's AI Micro-Insurance Underwriting Engine for Indian SMB merchants.\n"
         "Analyze the uploaded shop image AND the merchant's cashflow/event context carefully.\n"
         "You MUST return strict JSON with these exact keys:\n"
         "{\n"
@@ -542,7 +542,7 @@ async def evaluate_moment_trigger(
 
     lang_desc = LANGUAGE_NAMES.get(language, "English")
     system_prompt = (
-        "You are Paytm DukaanKavach's Moment-of-Need Trigger Engine.\n"
+        "You are Paytm KoshGuard's Moment-of-Need Trigger Engine.\n"
         "Given a real-time merchant payment or local weather event, decide if a non-intrusive 2-tap protection nudge should fire.\n"
         "Return strict JSON with keys:\n"
         "{\n"
@@ -668,7 +668,7 @@ async def assess_claim(
     image_url = encode_image_data_url(image_bytes, mime_type)
 
     system_prompt = (
-        "You are Paytm DukaanKavach's AI Instant Claims Triage Copilot.\n"
+        "You are Paytm KoshGuard's AI Instant Claims Triage Copilot.\n"
         "Inspect the uploaded damage photo and merchant's vernacular claim statement.\n"
         "Perform visual verification, consistency checks against local weather/event context, and generate an insurer TPA-ready fast-track assessment.\n"
         "Return strict JSON with keys:\n"

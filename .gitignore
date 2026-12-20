@@ -4,5 +4,6 @@ __pycache__/
 .env
 .venv/
 models/
+data/*.db
 .DS_Store
 *.log

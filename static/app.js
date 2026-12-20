@@ -31,12 +31,12 @@ const SPEECH_LOCALES = {
 };
 
 const DEFAULT_SOUNDBOX_TEXTS = {
-  kn: "ಪೇಟಿಎಂ ದುಕಾನ್‌ಕವಚ್ ಸಿದ್ಧವಾಗಿದೆ. ನಿಮ್ಮ ಅಂಗಡಿ ಮತ್ತು ಸ್ಟಾಕ್ ಸುರಕ್ಷತೆಗಾಗಿ ಎಡಭಾಗದಲ್ಲಿ AI ಟ್ರಿಗರ್ ಅಥವಾ ಕೋಟ್ ಪರಿಶೀಲಿಸಿ.",
-  hi: "पेटीएम दुकानकवच तैयार है। अपनी दुकान और स्टॉक की सुरक्षा के लिए बाईं ओर AI ट्रिगर या कोट चलाएं।",
-  ta: "பேடிஎம் துகான்கவச் தயாராக உள்ளது. உங்கள் கடை மற்றும் சரக்குப் பாதுகாப்பிற்கு இடதுபுறத்தில் AI மேற்கோளை இயக்கவும்.",
-  te: "పేటీఎం దుకాన్‌కవచ్ సిద్ధంగా ఉంది. మీ దుకాణం మరియు స్టాక్ రక్షణ కోసం ఎడమవైపు AI కోట్‌ను ప్రయత్నించండి.",
-  mr: "पेटीएम दुकानकवच तयार आहे. तुमच्या दुकानाच्या आणि मालाच्या संरक्षणासाठी डावीकडे AI कोट तपासा.",
-  en: "Paytm DukaanKavach is ready. Trigger an AI Moment, Quote, or Claim on the left to hear protection details.",
+  kn: "ಪೇಟಿಎಂ ಕೋಶ್‌ಗಾರ್ಡ್ ಸಿದ್ಧವಾಗಿದೆ. ನಿಮ್ಮ ಅಂಗಡಿ ಮತ್ತು ಸ್ಟಾಕ್ ಸುರಕ್ಷತೆಗಾಗಿ ಎಡಭಾಗದಲ್ಲಿ ಅಲರ್ಟ್ ಅಥವಾ ಕೋಟ್ ಪರಿಶೀಲಿಸಿ.",
+  hi: "पेटीएम कोशगार्ड तैयार है। अपनी दुकान और स्टॉक की सुरक्षा के लिए बाईं ओर अलर्ट या कोट चलाएं।",
+  ta: "பேடிஎம் கோஷ்கார்ட் தயாராக உள்ளது. உங்கள் கடை மற்றும் சரக்குப் பாதுகாப்பிற்கு இடதுபுறத்தில் கோட் பார்க்கவும்.",
+  te: "పేటీఎం కోష్‌గార్డ్ సిద్ధంగా ఉంది. మీ దుకాణం మరియు స్టాక్ రక్షణ కోసం ఎడమవైపు కోట్‌ను ప్రయత్నించండి.",
+  mr: "पेटीएम कोशगार्ड तयार आहे. तुमच्या दुकानाच्या आणि मालाच्या संरक्षणासाठी डावीकडे कोट तपासा.",
+  en: "Paytm KoshGuard is ready. Check an alert, quote, or claim on the left to hear protection details.",
 };
 
 const inr = (n) => "₹" + Number(n || 0).toLocaleString("en-IN");
@@ -954,6 +954,12 @@ async function runGuardProofPanel(mode) {
       const data = await (await fetch("/api/rejection-taxonomy")).json();
       box.innerHTML = `<strong>${data.north_star_metric}</strong><br/>` +
         data.taxonomy.map((t) => `<strong>${t.id}:</strong> ${t.cause} → ${t.eliminator}`).join("<br/>");
+    } else if (mode === "graph") {
+      const data = await (await fetch("/api/graph-summary")).json();
+      const labels = Object.entries(data.nodes_by_label || {}).map(([k, v]) => `${k.replace("KG_", "")}: ${v}`).join(" · ");
+      const edges = Object.entries(data.edges_by_type || {}).map(([k, v]) => `${humanize(k)}: ${v}`).join(" · ");
+      const modeLbl = data.backend === "neo4j_bolt" ? "Neo4j Live (Bolt)" : "SQLite Property Graph (Neo4j-compatible)";
+      box.innerHTML = `<strong>Knowledge Graph · ${modeLbl}</strong><br/>Nodes (${data.total_nodes}): ${labels || "None"}<br/>Links (${data.total_edges}): ${edges || "None"}`;
     } else {
       const data = await (await fetch("/api/counterfactual")).json();
       box.innerHTML = `<strong>${data.title}</strong><br/>Without AI: ${data.without_ai.form_fields} fields, ${data.without_ai.onboarding_time}, ${data.without_ai.claim_turnaround}.<br/>With AI Engine: ${data.with_ai_engine.form_fields} fields, ${data.with_ai_engine.onboarding_time}, ${data.with_ai_engine.claim_turnaround}.`;
@@ -1017,6 +1023,7 @@ function bindTopLevelEvents() {
   qs("runRedteamBtn").addEventListener("click", () => runGuardProofPanel("redteam"));
   qs("showTaxonomyBtn").addEventListener("click", () => runGuardProofPanel("taxonomy"));
   qs("showCounterfactualBtn").addEventListener("click", () => runGuardProofPanel("counterfactual"));
+  qs("showGraphBtn").addEventListener("click", () => runGuardProofPanel("graph"));
   qs("playSoundboxBtn").addEventListener("click", playSoundbox);
   qs("recordUnderwriteBtn").addEventListener("click", (e) => toggleRecording("merchantNote", e.currentTarget));
   qs("recordClaimBtn").addEventListener("click", (e) => toggleRecording("claimNote", e.currentTarget));

@@ -1,4 +1,4 @@
-"""Automated tests for Paytm DukaanKavach API, DPDP guardrails, and tariff math."""
+"""Automated tests for Paytm KoshGuard API, DPDP guardrails, and tariff math."""
 
 from __future__ import annotations
 
@@ -83,7 +83,7 @@ def test_bind_policy_flow():
             "merchant_id": "kirana_bengaluru",
             "merchant_name": "Sri Balaji Kirana & Provisions",
             "insurer_partner": "Bajaj Allianz General Insurance",
-            "product_name": "Paytm DukaanKavach SME Stock",
+            "product_name": "Paytm KoshGuard SME Stock",
             "sum_insured_inr": 525000,
             "daily_micro_deduction_inr": 14,
         },
@@ -91,7 +91,7 @@ def test_bind_policy_flow():
     assert res.status_code == 200
     body = res.json()
     assert body["status"] == "ACTIVE"
-    assert body["policy_number"].startswith("PIBPL-DK-")
+    assert body["policy_number"].startswith("PIBPL-KG-")
     assert len(body["decision_hash"]) == 64
 
 
@@ -377,6 +377,29 @@ def test_local_tts_script_detection_and_endpoint():
         assert resp.headers.get("x-tts-provider", "").startswith("Local")
         assert resp.content[:4] == b"RIFF"
         assert resp.content[8:12] == b"WAVE"
+
+
+def test_graph_store_endpoints_and_fraud_ring():
+    import tempfile
+    from graph_store import KoshGuardGraphStore
+
+    with tempfile.TemporaryDirectory() as td:
+        gs = KoshGuardGraphStore(sqlite_path=Path(td) / "t.db")
+        seeded = gs.seed_authoritative_weather()
+        assert seeded >= 10
+        shared_hash = "abc123" * 10
+        gs.record_claim("C1", "kirana_bengaluru", "P1", shared_hash, "MANUAL_AUDIT_REQUIRED", 0, "dh1")
+        link = gs.record_claim("C2", "pharmacy_mysuru", "P2", shared_hash, "MANUAL_AUDIT_REQUIRED", 0, "dh2")
+        assert link["cross_merchant_ring"] is True
+        assert link["hops"] == 2
+        assert "MERGE" in gs.export_cypher()
+
+    summary = client.get("/api/graph-summary")
+    assert summary.status_code == 200
+    assert summary.json()["total_nodes"] >= 3
+    cypher = client.get("/api/graph-cypher")
+    assert cypher.status_code == 200
+    assert "KG_Merchant" in cypher.text
 
 
 def test_live_ai_moment_and_underwriting_if_key_present():

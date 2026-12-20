@@ -1,6 +1,6 @@
-# Paytm DukaanKavach — Pitch Deck (7 Slides)
+# Paytm KoshGuard — Pitch Deck (7 Slides)
 
-1. **Cover:** Paytm DukaanKavach — Simple, claim-first shop insurance inside Paytm for Business (Theme 4 · PIBPL License No. 700)
+1. **Cover:** Paytm KoshGuard — Simple, claim-first shop insurance inside Paytm for Business (Theme 4 · PIBPL License No. 700)
 2. **Why Merchants Skip Insurance Today:** It is not just 40-field English forms or ₹4,000+ upfront bills. Most shopkeepers worry that when a flood, short-circuit, or theft hits, buried rules (excess, 7-day theft clause, underinsurance cuts) will sink the claim.
 3. **The Product Experience:** One shop photo gives a plain-language quote. Cover is ₹9–₹29 only on active UPI trading days. Soundbox reads the top 3 exclusions aloud in 6 regional languages using natural on-device voice before the merchant confirms.
 4. **Preventing Claim Surprises (Live Demo):** Save a dated onboarding photo, offer short-term cover top-ups after big supplier payouts, catch blurry or missing claim photos before filing, and attach local weather or power-cut context automatically.

@@ -1,4 +1,4 @@
-"""Claim-First Zero-Rejection Engine for Paytm DukaanKavach.
+"""Claim-First Zero-Rejection Engine for Paytm KoshGuard.
 
 Designs the entire merchant insurance lifecycle backwards from ONE objective:
 eliminating *preventable* rejections on valid, covered claims (targeting 99.9%+ valid-claim
@@ -93,7 +93,7 @@ _GUIDED_CAPTURE_BY_PERIL = {
     "outage": [
         "1 photo of the cold-chain refrigerator display / temperature indicator.",
         "1 photo of affected medicine trays/batches (keep batch labels visible).",
-        "Attach feeder outage SMS/screenshot or let DukaanKavach auto-attach grid advisory.",
+        "Attach feeder outage SMS/screenshot or let KoshGuard auto-attach grid advisory.",
     ],
     "fire": [
         "1 wide-angle photo of the affected counter/electrical panel area (after safe power-off).",
@@ -247,7 +247,7 @@ def evaluate_claim_preflight(
         blockers.append({
             "code": "R1_NO_ACTIVE_POLICY",
             "why_insurers_reject": "Claims before policy inception or with ₹0 SI are automatically denied.",
-            "exact_fix_step": "Bind an active DukaanKavach policy first (demo step 2).",
+            "exact_fix_step": "Bind an active KoshGuard policy first (demo step 2).",
         })
 
     # 3. Pre-loss baseline proof (R3)

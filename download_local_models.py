@@ -1,4 +1,4 @@
-"""Download lightweight, natural-sounding local TTS models for Paytm DukaanKavach.
+"""Download lightweight, natural-sounding local TTS models for Paytm KoshGuard.
 
 Total footprint (~486 MB), optimized for Apple Silicon laptops (8 GB RAM friendly):
 - Kokoro-82M v1.0 (fp16 ONNX, 163.5 MB + voices 28.2 MB): natural human prosody for en & hi
@@ -43,7 +43,7 @@ def download_file(rel_path: str, url: str) -> None:
         return
     tmp = dest.with_suffix(dest.suffix + ".part")
     print(f"GET: {rel_path} ...", flush=True)
-    req = urllib.request.Request(url, headers={"User-Agent": "PaytmDukaanKavach/2.2"})
+    req = urllib.request.Request(url, headers={"User-Agent": "PaytmKoshGuard/2.2"})
     with urllib.request.urlopen(req, timeout=120) as resp, tmp.open("wb") as out:
         total = 0
         while True:
