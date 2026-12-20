@@ -253,7 +253,13 @@ def test_preloss_contract_readiness_exclusions_and_average_clause():
 
 def test_multi_provider_status_gemini_payload_and_failover(monkeypatch):
     import asyncio
+    import os
     import ai_engine
+
+    monkeypatch.setattr(ai_engine, "_load_dotenv_if_present", lambda: None)
+    for k in list(os.environ):
+        if k.startswith(("MISTRAL_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY")):
+            monkeypatch.delenv(k, raising=False)
 
     monkeypatch.setenv("MISTRAL_API_KEY", "your_mistral_api_key_here")
     monkeypatch.setenv("GEMINI_API_KEY", "fake-gem-1")

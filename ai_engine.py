@@ -36,9 +36,10 @@ GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models"
 VISION_MODEL = os.environ.get("DUKAANKAVACH_VISION_MODEL", "ministral-14b-latest")
 TEXT_MODEL = os.environ.get("DUKAANKAVACH_TEXT_MODEL", "ministral-14b-latest")
 FALLBACK_MODELS = ["ministral-14b-latest", "ministral-8b-latest", "mistral-small-latest"]
-GEMINI_MODEL = os.environ.get("DUKAANKAVACH_GEMINI_MODEL", "gemini-2.5-flash")
-GEMINI_FALLBACK_MODELS = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash"]
-GEMINI_TTS_MODEL = os.environ.get("DUKAANKAVACH_GEMINI_TTS_MODEL", "gemini-2.5-flash-preview-tts")
+GEMINI_MODEL = os.environ.get("DUKAANKAVACH_GEMINI_MODEL", "gemini-flash-lite-latest")
+GEMINI_FALLBACK_MODELS = ["gemini-flash-lite-latest", "gemini-flash-latest", "gemini-3.8-flash", "gemini-3.5-flash"]
+GEMINI_TTS_MODEL = os.environ.get("DUKAANKAVACH_GEMINI_TTS_MODEL", "gemini-3.8-flash-tts")
+GEMINI_TTS_FALLBACK_MODELS = ["gemini-3.8-flash-tts", "gemini-3.1-flash-tts-preview", "gemini-2.5-flash-preview-tts"]
 GEMINI_TTS_VOICE = os.environ.get("DUKAANKAVACH_GEMINI_TTS_VOICE", "Kore")
 TTS_MODEL = "voxtral-mini-tts-latest"
 TTS_VOICE_ID = "98559b22-62b5-4a64-a7cd-fc78ca41faa8"  # Paul - Confident
@@ -238,7 +239,7 @@ async def _call_gemini_chat(
                     body = resp.json()
                     cand = (body.get("candidates") or [{}])[0]
                     parts = (cand.get("content") or {}).get("parts") or []
-                    text = "".join(p.get("text", "") for p in parts if isinstance(p, dict))
+                    text = "".join(p.get("text", "") for p in parts if isinstance(p, dict) and not p.get("thought"))
                     parsed = _extract_json_object(text)
                     meta = {
                         "provider": "Google Gemini",
@@ -769,7 +770,7 @@ async def _synthesize_gemini_tts(text: str) -> tuple[bytes, str]:
 
     tts_model = os.environ.get("DUKAANKAVACH_GEMINI_TTS_MODEL", GEMINI_TTS_MODEL)
     voice_name = os.environ.get("DUKAANKAVACH_GEMINI_TTS_VOICE", GEMINI_TTS_VOICE)
-    url = f"{GEMINI_BASE_URL}/{tts_model}:generateContent"
+    candidate_tts_models = list(dict.fromkeys([tts_model, *GEMINI_TTS_FALLBACK_MODELS]))
     payload = {
         "contents": [
             {
@@ -796,29 +797,31 @@ async def _synthesize_gemini_tts(text: str) -> tuple[bytes, str]:
     }
     last_error: Exception | None = None
     async with httpx.AsyncClient(timeout=25.0) as client:
-        for key in keys:
-            try:
-                resp = await client.post(url, params={"key": key}, json=payload)
-                if resp.status_code in (400, 401, 403, 404, 429, 500, 502, 503):
-                    last_error = RuntimeError(f"Gemini TTS status {resp.status_code}")
+        for candidate_model in candidate_tts_models:
+            url = f"{GEMINI_BASE_URL}/{candidate_model}:generateContent"
+            for key in keys:
+                try:
+                    resp = await client.post(url, params={"key": key}, json=payload)
+                    if resp.status_code in (400, 401, 403, 404, 429, 500, 502, 503):
+                        last_error = RuntimeError(f"{candidate_model} status {resp.status_code}")
+                        continue
+                    resp.raise_for_status()
+                    cand = (resp.json().get("candidates") or [{}])[0]
+                    parts = (cand.get("content") or {}).get("parts") or []
+                    for part in parts:
+                        inline = part.get("inlineData") or part.get("inline_data")
+                        if inline and inline.get("data"):
+                            raw = base64.b64decode(inline["data"])
+                            mime = str(inline.get("mimeType") or inline.get("mime_type") or "audio/L16;rate=24000")
+                            if "l16" in mime.lower() or "pcm" in mime.lower():
+                                rate_match = re.search(r"rate=(\d+)", mime)
+                                sample_rate = int(rate_match.group(1)) if rate_match else 24000
+                                return _pcm16_to_wav(raw, sample_rate=sample_rate), "audio/wav"
+                            return raw, mime
+                    last_error = RuntimeError(f"{candidate_model} returned no audio data.")
+                except Exception as exc:
+                    last_error = exc
                     continue
-                resp.raise_for_status()
-                cand = (resp.json().get("candidates") or [{}])[0]
-                parts = (cand.get("content") or {}).get("parts") or []
-                for part in parts:
-                    inline = part.get("inlineData") or part.get("inline_data")
-                    if inline and inline.get("data"):
-                        raw = base64.b64decode(inline["data"])
-                        mime = str(inline.get("mimeType") or inline.get("mime_type") or "audio/L16;rate=24000")
-                        if "l16" in mime.lower() or "pcm" in mime.lower():
-                            rate_match = re.search(r"rate=(\d+)", mime)
-                            sample_rate = int(rate_match.group(1)) if rate_match else 24000
-                            return _pcm16_to_wav(raw, sample_rate=sample_rate), "audio/wav"
-                        return raw, mime
-                last_error = RuntimeError("Gemini TTS returned no audio data.")
-            except Exception as exc:
-                last_error = exc
-                continue
     raise RuntimeError(f"Gemini TTS failed: {last_error}")
 
 
@@ -850,7 +853,14 @@ async def synthesize_soundbox_audio(text: str) -> tuple[bytes, str]:
                     if resp.status_code in (401, 429, 500, 502, 503) and idx + 1 < len(keys):
                         continue
                     resp.raise_for_status()
-                    return resp.content, resp.headers.get("content-type", "audio/mpeg")
+                    ctype = resp.headers.get("content-type", "audio/mpeg")
+                    if "application/json" in ctype.lower():
+                        jbody = resp.json()
+                        b64_audio = jbody.get("audio_data") or jbody.get("audio") or ""
+                        if not b64_audio:
+                            continue
+                        return base64.b64decode(b64_audio), "audio/mpeg"
+                    return resp.content, ctype
                 except Exception as exc:
                     errors.append(f"mistral_tts: {exc}")
                     continue
@@ -891,7 +901,7 @@ async def transcribe_voice_note(audio_bytes: bytes, filename: str, mime_type: st
                         resp.raise_for_status()
                         cand = (resp.json().get("candidates") or [{}])[0]
                         parts = (cand.get("content") or {}).get("parts") or []
-                        text = "".join(p.get("text", "") for p in parts if isinstance(p, dict)).strip()
+                        text = "".join(p.get("text", "") for p in parts if isinstance(p, dict) and not p.get("thought")).strip()
                         if text:
                             return text
                     except Exception:

@@ -1,5 +1,12 @@
 # Changelog — Paytm DukaanKavach
 
+## v2.1.2 — 2026-12-20
+- **Live 2026 Gemini Model IDs & Mistral TTS Decoding (`ai_engine.py`):**
+  - Updated Gemini chain to live active models, preferring fastest (`gemini-flash-lite-latest → gemini-flash-latest → gemini-3.8-flash → gemini-3.5-flash`) and TTS chain (`gemini-3.8-flash-tts → gemini-3.1-flash-tts-preview → gemini-2.5-flash-preview-tts`).
+  - Filtered out Gemini `thought` parts when parsing JSON/transcript text responses.
+  - Added JSON `audio_data` base64 decoding for Mistral Voxtral TTS fallback so audio always returns real playable `audio/wav` or `audio/mpeg`.
+  - Isolated `test_multi_provider_status_gemini_payload_and_failover` from `.env` prefixed API keys so pytest passes cleanly regardless of local `.env`.
+
 ## v2.1.1 — 2026-12-20
 - **Gemini-First Vernacular Voice Localization (`ai_engine.py`):**
   - `translate_soundbox_text()` now routes directly to **Google Gemini first** (across `kn, hi, ta, te, mr, en`) with automatic Mistral fallback.
