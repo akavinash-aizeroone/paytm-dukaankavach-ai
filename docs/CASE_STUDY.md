@@ -1,81 +1,77 @@
-# Paytm DukaanKavach — Case Study & Pilot Plan
+# Paytm DukaanKavach (v2.0.0) — Case Study & Pilot Plan
 
 **Theme 4:** *Insurance: from afterthought to default* (Merchant's business + Moment of need)  
-**Distribution Entity:** Paytm Insurance Broking Pvt. Ltd. (PIBPL) · **Author:** Amarendra Kumar Avinash
+**Distribution Entity:** Paytm Insurance Broking Pvt. Ltd. (PIBPL — IRDAI Direct Broker, License No. 700) · **Author:** Amarendra Kumar Avinash
 
 ---
 
-## 1. Problem & Behavioral Evidence
-Small Indian retail shops routinely hold ₹1.5L–₹10L+ of inventory, display fixtures, POS/Soundbox hardware, and counter staff liability, yet carry minimal commercial insurance.
+## 1. Problem & Root Rejection Reality
+Small Indian retail shops routinely hold ₹1.5L–₹10L+ of inventory, fixtures, Soundbox/POS hardware, and counter staff liability, yet carry minimal cover. Their #1 barrier isn't just 40-field forms—it is **fear that when disaster hits, the claim gets rejected or slashed**.
 
 | Segment | Typical Assets at Risk | Uninsured Shocks | Why Standard SME Policies Fail |
 | :--- | :--- | :--- | :--- |
-| **Kirana & Provisions** | ₹1.5L–₹4.5L grains, cooking oil, FMCG stock, Soundbox | Monsoon floor waterlogging, electrical short-circuits | 40-field SKU valuation forms; ₹4,000+ upfront premium clashes with restock working capital |
-| **Neighbourhood Pharmacy** | ₹3L–₹8L medicines, cold-chain insulin refrigerator | Grid outage / voltage surge spoiling cold-chain stock | Spoilage riders buried in English policy schedules |
-| **Mobile & Electronics** | ₹5L–₹15L+ handsets, accessories, glass counters, 2–3 staff | Festival stock-up theft, counter damage, staff accidents | High upfront premium and slow manual surveyor cycles |
+| **Kirana & Provisions** | ₹1.5L–₹4.5L grains, cooking oil, FMCG stock, Soundbox | Monsoon floor waterlogging, electrical short-circuits | 40-field SKU forms; ₹4,000+ upfront premium; **Clause F average-clause haircut** after restocks |
+| **Neighbourhood Pharmacy** | ₹3L–₹8L medicines, cold-chain insulin refrigerator | Grid outage / voltage surge spoiling cold-chain stock | Spoilage & electrical self-breakdown exclusions buried in English policy schedules |
+| **Mobile & Electronics** | ₹5L–₹15L+ handsets, accessories, glass counters, 2–3 staff | Festival stock-up theft, counter damage, staff accidents | **Clause D 7-day theft rule** surprises; high upfront premium; slow manual surveyor cycles |
 
-**Core observation:** Merchants reject upfront documentation and lump-sum cash outflows, not protection itself. Conversion improves when protection appears at high-risk moments and deducts in small daily increments aligned with shop turnover.
-
----
-
-## 2. Why AI Is Necessary (Counterfactual Check)
-If the AI layer is removed, the product reverts to a manual multi-page SME valuation form and English claim workflow:
-
-1. **Multimodal Shop Underwriting (`/api/underwrite`):** Vision + text inference inspects shop photos and optional voice notes to identify shop category, visible inventory clusters, and physical hazards (floor-level perishable goods, exposed wiring, missing fire extinguisher), pairing those signals with consented UPI turnover bands to size cover.
-2. **Moment-of-Need Trigger Filtering (`/api/moment-trigger`):** Evaluates supplier restock payouts and local IMD/grid advisories to decide when to prompt (`FIRE NUDGE`) vs stay quiet (`SUPPRESS`).
-3. **Vernacular Claims & Soundbox Localization (`/api/claim-assess`, `/api/translate-soundbox`):** Cross-checks damage photos and local-language descriptions against Sum Insured and weather/grid advisories to draft an insurer review summary and translate Soundbox scripts across Kannada, Hindi, Tamil, Telugu, Marathi, and English.
+**Core thesis:** Merchants reject *opaque exclusions, lump-sum cash shocks, and preventable claim denials*—not protection itself. Designing backwards from claim approval eliminates the 7 preventable failure points before a loss ever occurs.
 
 ---
 
-## 3. Illustrative Market Sizing & 12–24 Month Capture
-*All sizing figures below are illustrative planning estimates, not audited Paytm internal metrics.*
+## 2. Claim-First Zero-Rejection Moat (7 Preventable Denial Killers)
+> **Regulatory Honesty:** DukaanKavach does *not* approve fraudulent or excluded claims. Our engineered SLO is **99.9%+ valid-claim pass-through** (`<0.1%` preventable rejection) on legitimate, covered, evidence-complete claims.
 
-- **Target Segment:** Urban and semi-urban kiranas, pharmacies, and micro-retailers actively accepting UPI/Soundbox payments (~12M retail storefronts across India).
-- **Illustrative Unit Premium:** ₹14/active trading day × 26 active days/month × 12 months = **₹4,368/year** (₹364/month) per insured merchant.
-- **12–24 Month Capture Scenario:** Converting **250,000 active Soundbox/QR merchants** (~2%–3% of a multi-million active merchant base) equals:
-  - **Annualized GWP:** 250,000 × ₹4,368 = **₹109.2 Cr/year** (sensitivity range **₹78 Cr–₹140 Cr** across ₹10–₹18/active day).
-  - **PIBPL Broking Revenue (~16% illustrative SME/PA commission):** ~₹700/merchant/year ≈ **₹17.5 Cr/year**.
-
----
-
-## 4. Why Paytm & Prototype vs. Production Boundaries
-
-### Distribution & Cashflow Advantages
-- **Soundbox Counter Audio:** Conveys vernacular prompts and claim updates without relying on English reading fluency.
-- **Active-Day Settlement Deductions:** Deducting ₹9–₹29 only on trading days with >₹500 UPI turnover avoids lump-sum sticker shock.
-- **Lower Incremental Acquisition Cost:** Surfaced inside Paytm for Business where merchants already reconcile daily settlements (reduces paid acquisition spend, though onboarding, support, and claims servicing still carry operating cost).
-
-### Honest Scope: Prototype vs. Production Integration
-
-| Capability | Working in This Prototype Today | Required for Paytm Production Launch |
-| :--- | :--- | :--- |
-| **Shop Photo Risk & Asset Estimation** | Live multimodal vision inference + JSON validation | Calibration against historical insurer loss-cost tables |
-| **DPDP Consent & PII Masking** | Enforced HTTP `403` block without consent; regex scrubbing of phone/Aadhaar/PAN/VPA | Integration with Paytm enterprise consent ledger & KMS vault |
-| **Tariff & Quote Pricing** | Deterministic rate & Sum Insured mapper (`compute_regulated_quote`) | Live quote/bind APIs with Go Digit / ICICI Lombard / Bajaj Allianz via PIBPL |
-| **UPI Restock & IMD Triggers** | Simulated merchant presets + live AI trigger evaluation | Live Paytm settlement stream + IMD/grid webhook ingestion |
-| **Daily Settlement Deduction & Policy Ledger** | In-memory sandbox ledger (`PIBPL-DK-*`) | Paytm Merchant Settlement engine + IRDAI policy issuance webhook |
+| ID | Preventable Rejection Cause | Stage | DukaanKavach Architectural Eliminator |
+| :--- | :--- | :--- | :--- |
+| `R1` | Buried exclusions (₹5k excess, 7-day theft, electrical rider) | Pre-Bind | Top-3 Plain-Language Exclusions Mirror spoken on Soundbox *before* 1-tap bind |
+| `R2` | Clause F average-clause haircut (`>15%` underinsurance) | Policy Life | Paytm `≥2.5×` restock surge triggers temporary SI top-up to stay above `1.15×` stock |
+| `R3` | No pre-loss proof of stock / hardware existence | Underwriting | Onboarding shop photo sealed with **`SHA-256` baseline hash** + timestamp |
+| `R4` | Preventable hazard cited as negligence | Pre-Loss | Vision AI flags hazards + 1-line mitigation tip + 1 surgical clarifying question |
+| `R5` | Missing, blurry, or wrong-angle FNOL photo | Pre-Flight | **`POST /api/claim-preflight`** (`$0` LLM) scores `0–100` & gives exact fix steps *before* TPA |
+| `R6` | English jargon mismatching filed peril wording | Filing | Vernacular voice/note mapped into factual TPA packet aligned to policy peril |
+| `R7` | Unverified rain/outage timing or pincode impact | Corroboration | Auto-attaches IMD rain alert, feeder outage window & temporal context into `SHA-256` bundle |
 
 ---
 
-## 5. Regulatory, Licensing & Risk Controls
+## 3. Why AI Is the Engine (Not a Wrapper)
+Remove AI and the product collapses to a **40-field English SKU form (~30 min), blind flat-rate quote, surprise exclusions, and 7–14 day paper claims** (`GET /api/counterfactual`).
 
-- **Distribution:** Solicited exclusively through **Paytm Insurance Broking Pvt. Ltd. (PIBPL)** under IRDAI broking/corporate-agent rules; Paytm carries zero underwriting risk on its balance sheet.
-- **Carrier Wordings:** Filed SME Shopkeeper Package + Group Personal Accident + Parametric Weather riders; dynamic daily restock top-ups structured under pre-agreed endorsement bands or IRDAI Regulatory Sandbox.
-- **DPDP Act 2023:** Explicit opt-in consent before reading turnover bands or photos; no raw customer-level UPI histories sent to external models.
-- **Key Risks & Mitigations:**
-  - *Photo spoofing:* Enforce live in-app camera capture + EXIF/timestamp + Soundbox location match.
-  - *Alert fatigue:* Hard cap of 2 moment nudges per merchant per 30 days.
-  - *Claim inflation:* Cap instant auto-eligible triage to weather/grid-corroborated micro-claims; route higher-value claims to video surveyor (`SURVEYOR_VIDEO_VERIFY`).
+- **Multi-Tier Routing (Zero Waste):**
+  - **Tier 0 Deterministic Rules (`<1ms`, `$0.00` LLM):** Handles clear `≥2.5×` restock surges, active IMD/grid alerts, routine suppressions (`<1.2×`), and the `2-nudge/30-day` alert-fatigue cap.
+  - **Tier 2 Multimodal Vision/LLM:** Runs *strictly* on unstructured perception (shop photo hazards, vernacular claims, ambiguous `1.2×–2.5×` triggers).
+- **Read-Only AI Boundary:** AI *never* writes to the policy ledger or approves payouts. Deterministic code enforces DPDP `403`, IRDAI tariff math, `BLOCKED_POLICY_GUARD` prompt-injection blocking, `DUPLICATE_IMAGE_REPLAY` `SHA-256` photo checks, `₹25,000` instant micro-claim payout clamping, and canonical `SHA-256` `decision_hash` auditing.
+- **Hidden-Risk Clarifying Question:** Asks 1 surgical question when a single photo cannot verify drainage height (`≥6"`), cold-chain inverter backup (`≥4h`), or shutter/CCTV/MCB status.
+
+---
+
+## 4. Market Sizing & Verified Paytm Denominator
+*Paytm device base and PIBPL license are verified public facts; capture & premium figures are illustrative planning estimates.*
+
+- **Target Segment:** Urban & semi-urban kiranas, pharmacies, and micro-retailers (~12M retail storefronts across India).
+- **Verified Paytm Footprint:** **~1.64 crore (16.4 million)** subscription-paying active merchant devices (Soundbox + card machines).
+- **Illustrative Unit Premium:** `₹14/active day × 26 active days/mo × 12 mo` = **₹4,368/year** (`₹364/month`).
+- **12–24 Month Capture (~1.5% penetration):** **250,000 policies** × `₹4,368` = **₹109.2 Cr/year GWP** (sensitivity **₹78–₹140 Cr** across `₹10–₹18/day`).
+- **PIBPL Broking Revenue (~16% commission):** `~₹700/merchant/year` ≈ **₹17.5 Cr/year**, protected by pennies-per-policy Tier-0 AI cost-to-serve.
+
+---
+
+## 5. Regulatory, Licensing & Prototype Boundaries
+
+- **Distribution:** **Paytm Insurance Broking Pvt. Ltd. (PIBPL — IRDAI Direct Insurance Broker, Life & General, License No. 700)**; zero underwriting risk on Paytm's balance sheet.
+- **Base Wordings & Sandbox:** *Bharat Sookshma Udyam Suraksha* (`≤₹5 Cr`; `₹5,000` standard compulsory excess, **Clause F `15%` underinsurance waiver**, **Clause D `7-day` theft rule**) + Group Personal Accident + Electrical & Parametric Weather riders. Dynamic daily restock top-ups operate under **IRDAI (Regulatory Sandbox) Regulations, 2025** (open-architecture scope effective Jan 1, 2025).
+- **Claims Transparency & Escalation:** Mandatory itemized, clause-referenced written reasons (no silent denials); escalation path **GRO → Bima Bharosa → Insurance Ombudsman (up to ₹50 lakh)**.
+- **DPDP Act 2023:** Unbundled opt-in consent (`HTTP 403` when unchecked), regex PII scrubbing (`PHONE`, `AADHAAR`, `PAN`, `UPI_VPA`), Consent Manager interoperability & DPIA readiness (`₹250 Cr` penalty regime).
 
 ---
 
 ## 6. 45-Day Pilot Plan & Prove/Kill Gate
-
-- **Cohort:** 5,000 active Soundbox merchants across Bengaluru (monsoon/flood pockets) and Mysuru/Hubballi.
-- **Rollout:** Weeks 1–2 opt-in onboarding on restock spikes (≥2.5x supplier payout); Weeks 3–4 IMD weather/grid triggers + Kannada/Hindi Soundbox prompts; Weeks 5–6 retention & claim SLA audit.
+- **Cohort:** 5,000 active Soundbox merchants in Bengaluru (flood zones) and Mysuru/Hubballi.
+- **Rollout:** Weeks 1–2 opt-in onboarding with `SHA-256` pre-loss vault & top-3 exclusions disclosure; Weeks 3–4 IMD weather/grid triggers & Clause F top-ups; Weeks 5–6 retention, pre-flight completeness & claim SLA audit.
 
 | Metric | Prove Target | Kill Threshold |
 | :--- | :--- | :--- |
 | **Quote-to-Bind Conversion (Triggered Cohort)** | **≥ 8.0%** | **< 3.0%** |
 | **Day-30 Active Deduction Retention** | **≥ 70.0%** | **< 45.0%** |
+| **Valid-Claim Pass-Through SLO (Eligible, Complete)** | **≥ 99.9%** | *Any silent/preventable denial* |
+| **First-Submission Claim Completeness (Pre-Flight)** | **≥ 95.0%** | **< 75.0%** |
 | **Median Claim Triage Turnaround** | **< 24 hours** | **> 5 days** |

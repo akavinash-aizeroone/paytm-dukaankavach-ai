@@ -186,7 +186,7 @@ async function runMomentTrigger(eventIdx, btn) {
     qs("jumpToCoverBtn").addEventListener("click", () => switchPhoneTab("underwrite"));
 
     updateSoundbox(t.soundbox_nudge_script, lang);
-    renderMomentTelemetry(t, ev, data.inference_meta);
+    renderMomentTelemetry(t, ev, data.inference_meta, data.routing_meta);
   } catch (err) {
     showInlineError("momentError", err.message);
   } finally {
@@ -380,9 +380,10 @@ function renderClaimResultCard(data) {
   `;
 }
 
-function renderMomentTelemetry(trigger, event, meta) {
+function renderMomentTelemetry(trigger, event, meta, routing) {
   qs("telemetryTitle").textContent = "Moment-of-Need AI Decision";
-  qs("modelPill").textContent = `${meta.provider} · ${meta.model}`;
+  const tierLabel = routing ? `${routing.tier_used} · ${routing.llm_called ? "LLM" : "$0 LLM"}` : `${meta.provider} · ${meta.model}`;
+  qs("modelPill").textContent = tierLabel;
   qs("telemetryEmpty").classList.add("hidden");
   const container = qs("telemetryContent");
   container.classList.remove("hidden");
@@ -404,6 +405,7 @@ function renderMomentTelemetry(trigger, event, meta) {
     <div class="sub-section" style="padding-top:10px;border-top:1px solid var(--border);">
       <h4>Event Signal Evaluated</h4>
       <p style="margin:0;font-size:13px;color:var(--text-soft)"><strong>${event.title}:</strong> ${trigger.trigger_reason}</p>
+      ${routing ? `<p style="margin:6px 0 0;font-size:12px;color:var(--muted)">Routing: ${routing.tier_used} · ${routing.reason}</p>` : ""}
     </div>
   `;
 }
@@ -462,7 +464,20 @@ function renderUnderwriteTelemetry(data) {
 
     <div class="proof-banner">
       <strong>"Remove AI" Test Proof:</strong> ${a.remove_ai_test_proof}
+      ${data.clarifying_question?.triggered ? `<br/><strong>Clarifying Question (hidden risk):</strong> ${data.clarifying_question.question}` : ""}
+      ${data.claim_first_readiness ? `<br/><strong>Claim-First Readiness:</strong> ${data.claim_first_readiness.claim_readiness_score_0_to_100}/100 · SI/Stock ${data.claim_first_readiness.average_clause_protection.si_to_stock_ratio}x (${data.claim_first_readiness.average_clause_protection.status}) · Baseline SHA-256 vaulted` : ""}
+      ${data.integrity_audit ? `<br/><span class="mono" style="font-size:11px;">Decision SHA-256: ${data.integrity_audit.decision_hash.slice(0, 20)}…</span>` : ""}
     </div>
+    ${
+      data.claim_first_readiness?.plain_language_exclusions_top3
+        ? `<div class="sub-section" style="margin-top:10px;">
+            <h4>Top 3 Plain-Language Exclusions (Disclosed BEFORE Bind)</h4>
+            <ul class="clean-list" style="margin-top:4px;">
+              ${data.claim_first_readiness.plain_language_exclusions_top3.map((e) => `<li>${e}</li>`).join("")}
+            </ul>
+          </div>`
+        : ""
+    }
   `;
 
   qs("dpdpAuditValue").textContent = `Consent verified · Scrubbed: ${(data.dpdp_audit.pii_masked_before_inference || []).join(", ")}`;
@@ -517,6 +532,9 @@ function renderClaimTelemetry(data) {
 
     <div class="proof-banner">
       <strong>TPA Packet Summary:</strong> ${c.tpa_summary}
+      ${data.guardrail_audit?.corroboration ? `<br/><strong>Corroboration Score:</strong> ${data.guardrail_audit.corroboration.corroboration_score_0_to_100}/100 · Window: ${data.guardrail_audit.corroboration.temporal_context.window} · AI access: ${data.guardrail_audit.corroboration.ai_write_access}` : ""}
+      ${data.claim_preflight ? `<br/><strong>Pre-Flight Claimability:</strong> ${data.claim_preflight.claimability_score_0_to_100}/100 (${data.claim_preflight.preflight_status})` : ""}
+      ${data.integrity_audit ? `<br/><span class="mono" style="font-size:11px;">Decision SHA-256: ${data.integrity_audit.decision_hash.slice(0, 20)}…</span>` : ""}
     </div>
   `;
 
@@ -690,6 +708,77 @@ function switchPhoneTab(tabKey) {
   document.querySelectorAll(".phone-panel").forEach((p) => p.classList.toggle("active", p.id === `ptab-${tabKey}`));
 }
 
+async function runClaimPreflight() {
+  const s = state.currentScenario;
+  const errBox = qs("claimError");
+  const btn = qs("runPreflightBtn");
+  const note = qs("claimNote").value.trim();
+  errBox.classList.add("hidden");
+  btn.disabled = true;
+  btn.textContent = "Checking 7 Rejection Gates…";
+
+  const primaryEvent = s.recent_events[0] || {};
+  const fd = new FormData();
+  fd.append("merchant_id", s.id);
+  fd.append("claim_note", note);
+  fd.append("policy_sum_insured_inr", String(state.activePolicy?.sum_insured_inr || 450000));
+  fd.append("imd_alert", primaryEvent.imd_alert || "Heavy Rainfall Alert (65mm/12h)");
+  if (state.claimFile) {
+    fd.append("image", state.claimFile);
+  } else {
+    fd.append("sample_image_path", s.sample_claim_image);
+  }
+
+  try {
+    const res = await fetch("/api/claim-preflight", { method: "POST", body: fd });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || "Pre-flight failed");
+    const box = qs("claimResultCard");
+    box.classList.remove("hidden");
+    const ready = data.preflight_status === "READY_FOR_ZERO_REJECTION_SUBMISSION";
+    box.innerHTML = `
+      <span class="event-badge" style="background:${ready ? "var(--success-soft)" : "var(--warn-soft)"};color:${ready ? "var(--success)" : "var(--warn)"}">
+        ${data.preflight_status} · ${data.claimability_score_0_to_100}/100
+      </span>
+      <p style="margin:6px 0 4px;font-size:12.5px;color:var(--text-soft)">${data.estimated_valid_claim_approval_outlook}</p>
+      ${
+        (data.rejection_risk_blockers || []).length
+          ? data.rejection_risk_blockers.map((b) => `<div style="font-size:12px;margin-top:4px;color:var(--danger);"><strong>Fix:</strong> ${b.exact_fix_step}</div>`).join("")
+          : `<div style="font-size:12px;margin-top:4px;color:var(--success);">All 7 preventable rejection checks clear ($0 LLM cost).</div>`
+      }
+      <div class="mono" style="font-size:11px;margin-top:6px;color:var(--muted);">Bundle SHA-256: ${data.tpa_ready_evidence_bundle_hash.slice(0, 20)}…</div>
+    `;
+  } catch (err) {
+    errBox.textContent = err.message;
+    errBox.classList.remove("hidden");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Pre-Flight Claimability Check ($0 · Before TPA)";
+  }
+}
+
+async function runGuardProofPanel(mode) {
+  const box = qs("guardProofBox");
+  box.classList.remove("hidden");
+  box.textContent = "Running live check…";
+  try {
+    if (mode === "redteam") {
+      const data = await (await fetch("/api/eval-redteam")).json();
+      box.innerHTML = `<strong>Red-Team Eval: ${data.passed}/${data.total} PASSED (${data.elapsed_ms}ms)</strong><br/>` +
+        data.results.map((r) => `${r.passed ? "PASS" : "FAIL"} · <span class="mono">${r.test}</span>: ${r.evidence}`).join("<br/>");
+    } else if (mode === "taxonomy") {
+      const data = await (await fetch("/api/rejection-taxonomy")).json();
+      box.innerHTML = `<strong>${data.north_star_metric}</strong><br/>` +
+        data.taxonomy.map((t) => `<strong>${t.id}:</strong> ${t.cause} → ${t.eliminator}`).join("<br/>");
+    } else {
+      const data = await (await fetch("/api/counterfactual")).json();
+      box.innerHTML = `<strong>${data.title}</strong><br/>Without AI: ${data.without_ai.form_fields} fields, ${data.without_ai.onboarding_time}, ${data.without_ai.claim_turnaround}.<br/>With AI Engine: ${data.with_ai_engine.form_fields} fields, ${data.with_ai_engine.onboarding_time}, ${data.with_ai_engine.claim_turnaround}.`;
+    }
+  } catch (err) {
+    box.textContent = `Check failed: ${err.message}`;
+  }
+}
+
 function bindTopLevelEvents() {
   qs("merchantSelect").addEventListener("change", (e) => applyScenario(e.target.value));
   qs("languageSelect").addEventListener("change", (e) => handleLanguageChange(e.target.value));
@@ -739,7 +828,11 @@ function bindTopLevelEvents() {
   });
 
   qs("runUnderwriteBtn").addEventListener("click", runUnderwriting);
+  qs("runPreflightBtn").addEventListener("click", runClaimPreflight);
   qs("runClaimBtn").addEventListener("click", runClaimAssessment);
+  qs("runRedteamBtn").addEventListener("click", () => runGuardProofPanel("redteam"));
+  qs("showTaxonomyBtn").addEventListener("click", () => runGuardProofPanel("taxonomy"));
+  qs("showCounterfactualBtn").addEventListener("click", () => runGuardProofPanel("counterfactual"));
   qs("playSoundboxBtn").addEventListener("click", playSoundbox);
   qs("recordUnderwriteBtn").addEventListener("click", (e) => toggleRecording("merchantNote", e.currentTarget));
   qs("recordClaimBtn").addEventListener("click", (e) => toggleRecording("claimNote", e.currentTarget));

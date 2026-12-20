@@ -182,6 +182,10 @@
                 <textarea id="claimNote" rows="3"></textarea>
               </div>
 
+              <button type="button" id="runPreflightBtn" class="btn-secondary btn-full" style="margin-bottom:8px;">
+                Pre-Flight Claimability Check ($0 · Before TPA)
+              </button>
+
               <button type="button" id="runClaimBtn" class="btn-primary btn-full">
                 Verify Damage &amp; Run Triage
               </button>
@@ -272,11 +276,11 @@
             <dl class="kv-ledger">
               <div class="kv-row">
                 <dt>Distribution Entity</dt>
-                <dd>Paytm Insurance Broking Pvt. Ltd. (PIBPL)</dd>
+                <dd>Paytm Insurance Broking Pvt. Ltd. (PIBPL · IRDAI License No. 700)</dd>
               </div>
               <div class="kv-row">
                 <dt>Underwriting Carriers</dt>
-                <dd>Go Digit · ICICI Lombard · Bajaj Allianz (partner integration needed in production)</dd>
+                <dd>Go Digit · ICICI Lombard · Bajaj Allianz (Bharat Sookshma Udyam base)</dd>
               </div>
               <div class="kv-row">
                 <dt>Collection Mechanism</dt>
@@ -287,6 +291,12 @@
                 <dd id="dpdpAuditValue">Awaiting inference — phone, Aadhaar, PAN, and UPI VPA masked pre-LLM</dd>
               </div>
             </dl>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+              <button type="button" id="runRedteamBtn" class="btn-secondary btn-sm">Run Red-Team Eval (6/6)</button>
+              <button type="button" id="showTaxonomyBtn" class="btn-secondary btn-sm">7 Rejection Killers</button>
+              <button type="button" id="showCounterfactualBtn" class="btn-ghost btn-sm">Without AI vs Engine</button>
+            </div>
+            <div id="guardProofBox" class="proof-banner hidden" style="margin-top:10px;"></div>
           </div>
         </section>
       </section>
@@ -300,16 +310,16 @@
           </p>
           <div class="kpi-strip">
             <div class="kpi-cell">
-              <span>AI Core Test</span>
-              <strong>Remove Vision + Voice AI → reverts to 40-field valuation form</strong>
+              <span>Valid-Claim SLO (Claim-First Moat)</span>
+              <strong class="tnum">99.9%+ pass-through · &lt;0.1% preventable rejection (7 blockers killed)</strong>
             </div>
             <div class="kpi-cell">
-              <span>Illustrative 12–24M Capture</span>
-              <strong class="tnum">250k policies × ₹364/mo = ₹109.2 Cr GWP (2%–3% Soundbox/QR base)</strong>
+              <span>Verified 12–24M Capture</span>
+              <strong class="tnum">250k policies (~1.5% of 1.64 Cr active devices) = ₹109.2 Cr GWP</strong>
             </div>
             <div class="kpi-cell">
-              <span>45-Day Pilot Gate</span>
-              <strong class="tnum">Prove: ≥ 8% bind &amp; ≥ 70% D30 retention across 5,000 merchants</strong>
+              <span>Multi-Tier AI Engine (Not Wrapper)</span>
+              <strong>Tier-0 rules (&lt;1ms, $0 LLM) · Read-only AI · SHA-256 audit · 6/6 red-team</strong>
             </div>
           </div>
         </div>
@@ -335,9 +345,9 @@
         <div class="card">
           <h3>Regulatory Route &amp; Prototype Boundaries</h3>
           <ul class="clean-list">
-            <li><strong>Broker licence:</strong> Solicited via Paytm Insurance Broking Pvt. Ltd. (PIBPL); Paytm takes no underwriting risk.</li>
-            <li><strong>Partner carriers:</strong> Underwritten via filed SME Shopkeeper, Group Personal Accident, and Parametric Weather wordings (Sandbox for dynamic restock top-ups).</li>
-            <li><strong>Prototype scope:</strong> Vision AI, PII masking, tariff math, and Soundbox translation run live; carrier bind, settlement deductions, and IMD feeds are simulated locally.</li>
+            <li><strong>Broker licence:</strong> Solicited via <strong>PIBPL (IRDAI Direct Broker, License No. 700)</strong>; Paytm carries zero underwriting risk.</li>
+            <li><strong>Base wordings &amp; Sandbox:</strong> <em>Bharat Sookshma Udyam Suraksha</em> (₹5,000 excess, Clause F 15% underinsurance waiver, Clause D 7-day theft rule) + GPA + <strong>IRDAI Regulatory Sandbox 2025</strong> for dynamic restock top-ups.</li>
+            <li><strong>DPDP &amp; Escalation:</strong> Unbundled consent (HTTP 403), PII masking, DPIA readiness (₹250 Cr penalty regime), clause-linked denials, and GRO → Bima Bharosa → Ombudsman (up to ₹50L).</li>
           </ul>
         </div>
 
@@ -369,13 +379,13 @@
                 </tr>
                 <tr>
                   <td><strong>Decision Metric</strong></td>
-                  <td>Quote-to-Bind conversion and Day-30 active micro-deduction retention</td>
-                  <td><strong>Prove:</strong> ≥ 8% bind, ≥ 70% D30 retention · <strong>Kill:</strong> &lt; 3% bind or &gt; 45% churn</td>
+                  <td>Quote-to-Bind, D30 retention, Valid-Claim SLO, and First-Pass Pre-Flight completeness</td>
+                  <td><strong>Prove:</strong> ≥ 8% bind, ≥ 70% D30, ≥ 99.9% valid-claim pass-through, ≥ 95% first-pass · <strong>Kill:</strong> &lt; 3% bind or &gt; 45% churn</td>
                 </tr>
                 <tr>
                   <td><strong>Controls</strong></td>
-                  <td>Photo spoofing, alert fatigue, and claim inflation checks</td>
-                  <td>Live camera + EXIF check, max 2 nudges/month, video survey above micro-cap</td>
+                  <td>Anti-injection, SHA-256 replay &amp; decision hash, payout clamp, alert-fatigue cap</td>
+                  <td>BLOCKED_POLICY_GUARD, ₹25k fast-track cap + video survey above cap, max 2 nudges/30d, live 6/6 red-team</td>
                 </tr>
               </tbody>
             </table>

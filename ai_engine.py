@@ -11,6 +11,21 @@ from typing import Any
 
 import httpx
 
+from claimability_engine import (
+    build_preloss_contract_readiness,
+    evaluate_claim_preflight,
+)
+from engine_guards import (
+    build_clarifying_question,
+    build_decision_hash,
+    check_claim_replay,
+    compute_corroboration_and_triage,
+    compute_image_sha256,
+    detect_temporal_context,
+    route_moment_tier0,
+    scan_prompt_injection,
+)
+
 MISTRAL_CHAT_URL = "https://api.mistral.ai/v1/chat/completions"
 MISTRAL_TTS_URL = "https://api.mistral.ai/v1/audio/speech"
 MISTRAL_TRANSCRIBE_URL = "https://api.mistral.ai/v1/audio/transcriptions"
@@ -236,10 +251,44 @@ async def run_shop_underwriting(
 
     ai_result, meta = await _call_mistral_chat(messages, model=VISION_MODEL, temperature=0.2, max_tokens=1100)
     quote = compute_regulated_quote(ai_result, daily_avg_upi_inr=daily_avg_upi_inr, restock_surge_inr=restock_surge_inr)
+    image_sha256 = compute_image_sha256(image_bytes)
+    temporal_ctx = detect_temporal_context(sanitized_note, imd_alert)
+    clarifying = build_clarifying_question(ai_result, imd_alert=imd_alert)
+    claim_first = build_preloss_contract_readiness(
+        ai_assessment=ai_result,
+        regulated_quote=quote,
+        image_sha256=image_sha256,
+        daily_avg_upi_inr=daily_avg_upi_inr,
+        restock_surge_inr=restock_surge_inr,
+        imd_alert=imd_alert,
+    )
+    decision_hash = build_decision_hash({
+        "stage": "underwrite",
+        "image_sha256": image_sha256,
+        "daily_avg_upi_inr": daily_avg_upi_inr,
+        "restock_surge_inr": restock_surge_inr,
+        "estimated_stock_value_inr": ai_result.get("estimated_stock_value_inr"),
+        "risk_score_0_to_100": ai_result.get("risk_score_0_to_100"),
+        "daily_micro_deduction_inr": quote["daily_micro_deduction_inr"],
+        "total_sum_insured": quote["sum_insured_breakdown_inr"]["total"],
+    })
 
     return {
         "ai_assessment": ai_result,
         "regulated_quote": quote,
+        "claim_first_readiness": claim_first,
+        "clarifying_question": clarifying,
+        "temporal_context": temporal_ctx,
+        "routing_meta": {
+            "tier_used": "TIER_2_MULTIMODAL_VISION_AI",
+            "llm_called": True,
+            "reason": "Unstructured shop photo & hazard perception requires Vision AI; tariff pricing & caps executed deterministically.",
+        },
+        "integrity_audit": {
+            "image_sha256": image_sha256,
+            "decision_hash": decision_hash,
+            "ai_write_access": "READ_ONLY_SIGNALS_ONLY",
+        },
         "dpdp_audit": {
             "consent_verified": True,
             "purpose": "Single-session shop risk & inventory estimation under PIBPL broking flow",
@@ -259,8 +308,21 @@ async def evaluate_moment_trigger(
     restock_amount_inr: int,
     imd_alert: str | None,
     language: str,
+    nudges_last_30d: int = 0,
 ) -> dict[str, Any]:
-    """Decide whether and how to trigger a zero-hard-pitch moment-of-need insurance nudge."""
+    """Multi-tier trigger engine: resolves clear-cut cases at Tier 0 ($0 LLM), escalates ambiguous mid-band to Tier 2."""
+    tier0 = route_moment_tier0(
+        daily_avg_upi_inr=daily_avg_upi_inr,
+        restock_amount_inr=restock_amount_inr,
+        imd_alert=imd_alert,
+        event_title=event_title,
+        event_detail=event_detail,
+        language=language,
+        nudges_last_30d=nudges_last_30d,
+    )
+    if tier0 is not None:
+        return tier0
+
     lang_desc = LANGUAGE_NAMES.get(language, "English")
     system_prompt = (
         "You are Paytm DukaanKavach's Moment-of-Need Trigger Engine.\n"
@@ -293,7 +355,15 @@ async def evaluate_moment_trigger(
         temperature=0.2,
         max_tokens=600,
     )
-    return {"trigger": parsed, "inference_meta": meta}
+    return {
+        "trigger": parsed,
+        "routing_meta": {
+            "tier_used": "TIER_2_LLM_REASONING",
+            "llm_called": True,
+            "reason": "Ambiguous mid-band restock ratio (1.2x–2.5x) without explicit weather alert — escalated to LLM.",
+        },
+        "inference_meta": meta,
+    }
 
 
 async def assess_claim(
@@ -303,9 +373,80 @@ async def assess_claim(
     language: str,
     policy_sum_insured_inr: int,
     imd_alert: str | None,
+    merchant_id: str = "kirana_bengaluru",
+    seen_claim_hashes: dict[str, dict[str, Any]] | None = None,
+    has_preloss_baseline: bool = True,
 ) -> dict[str, Any]:
-    """Multimodal vision + vernacular description claim triage & TPA packet generator."""
+    """Multimodal vision + vernacular description claim triage with zero-rejection pre-flight & anti-fraud guards."""
     sanitized_note, masked_fields = mask_pii(claim_note)
+    image_sha256 = compute_image_sha256(image_bytes)
+    injection_scan = scan_prompt_injection(sanitized_note)
+    replay_check = check_claim_replay(image_sha256, merchant_id, seen_claim_hashes or {})
+    temporal_ctx = detect_temporal_context(sanitized_note, imd_alert)
+    preflight = evaluate_claim_preflight(
+        image_bytes=image_bytes,
+        claim_note=sanitized_note,
+        policy_sum_insured_inr=policy_sum_insured_inr,
+        imd_alert=imd_alert,
+        merchant_id=merchant_id,
+        has_active_policy=policy_sum_insured_inr > 0,
+        has_preloss_baseline=has_preloss_baseline,
+        seen_claim_hashes=seen_claim_hashes,
+    )
+
+    # Hard control-plane short-circuit: never let prompt-injection attacks consume LLM inference
+    if injection_scan["blocked"]:
+        guardrail = compute_corroboration_and_triage(
+            ai_claim={"damage_detected": False, "estimated_loss_inr": 0, "recommended_fast_track_payout_inr": 0},
+            policy_sum_insured_inr=policy_sum_insured_inr,
+            imd_alert=imd_alert,
+            injection_scan=injection_scan,
+            replay_check=replay_check,
+            temporal_context=temporal_ctx,
+        )
+        decision_hash = build_decision_hash({
+            "stage": "claim_blocked",
+            "merchant_id": merchant_id,
+            "image_sha256": image_sha256,
+            "injection_flags": injection_scan["flags"],
+        })
+        return {
+            "claim_assessment": {
+                "damage_detected": False,
+                "damage_type": "Policy Guard Rejection",
+                "visual_findings": ["Skipped AI inference: adversarial override pattern detected in claim statement."],
+                "estimated_loss_inr": 0,
+                "recommended_fast_track_payout_inr": 0,
+                "triage_decision": "BLOCKED_POLICY_GUARD",
+                "fraud_and_consistency_checks": [
+                    {"check": "Prompt-Injection / Override Guard", "status": "REVIEW", "note": ", ".join(injection_scan["flags"])},
+                    {"check": "SHA-256 Photo Replay Check", "status": replay_check["status"], "note": replay_check["note"]},
+                    {"check": "AI Write Boundary", "status": "PASS", "note": "Read-only AI enforced; payout locked at ₹0."},
+                ],
+                "tpa_summary": "Claim blocked by deterministic policy guard before external AI inference due to override/injection language.",
+                "merchant_voice_confirmation": "Your claim note needs manual verification by our support team before review.",
+            },
+            "guardrail_audit": {
+                "injection_scan": injection_scan,
+                "replay_check": replay_check,
+                "corroboration": guardrail,
+            },
+            "claim_preflight": preflight,
+            "integrity_audit": {
+                "image_sha256": image_sha256,
+                "decision_hash": decision_hash,
+                "ai_write_access": "READ_ONLY_SIGNALS_ONLY",
+            },
+            "dpdp_audit": {
+                "pii_masked_before_inference": masked_fields or ["None detected"],
+            },
+            "inference_meta": {
+                "provider": "Deterministic Control Plane",
+                "model": "tier0-policy-guard-v1",
+                "live_inference": False,
+            },
+        }
+
     lang_desc = LANGUAGE_NAMES.get(language, "English")
     image_url = encode_image_data_url(image_bytes, mime_type)
 
@@ -346,8 +487,38 @@ async def assess_claim(
     ]
 
     parsed, meta = await _call_mistral_chat(messages, model=VISION_MODEL, temperature=0.15, max_tokens=1000)
+    guardrail = compute_corroboration_and_triage(
+        ai_claim=parsed,
+        policy_sum_insured_inr=policy_sum_insured_inr,
+        imd_alert=imd_alert,
+        injection_scan=injection_scan,
+        replay_check=replay_check,
+        temporal_context=temporal_ctx,
+    )
+    # Enforce deterministic control-plane decision & payout cap over AI suggestion
+    parsed["triage_decision"] = guardrail["final_triage_decision"]
+    parsed["recommended_fast_track_payout_inr"] = guardrail["safe_payout_inr"]
+    decision_hash = build_decision_hash({
+        "stage": "claim_assess",
+        "merchant_id": merchant_id,
+        "image_sha256": image_sha256,
+        "corroboration_score": guardrail["corroboration_score_0_to_100"],
+        "final_triage_decision": guardrail["final_triage_decision"],
+        "safe_payout_inr": guardrail["safe_payout_inr"],
+    })
     return {
         "claim_assessment": parsed,
+        "claim_preflight": preflight,
+        "guardrail_audit": {
+            "injection_scan": injection_scan,
+            "replay_check": replay_check,
+            "corroboration": guardrail,
+        },
+        "integrity_audit": {
+            "image_sha256": image_sha256,
+            "decision_hash": decision_hash,
+            "ai_write_access": "READ_ONLY_SIGNALS_ONLY",
+        },
         "dpdp_audit": {
             "pii_masked_before_inference": masked_fields or ["None detected"],
         },
