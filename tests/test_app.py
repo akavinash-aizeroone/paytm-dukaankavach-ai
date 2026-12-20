@@ -402,6 +402,49 @@ def test_graph_store_endpoints_and_fraud_ring():
     assert "KG_Merchant" in cypher.text
 
 
+def test_multi_angle_monitoring_and_trust_history():
+    # Multi-angle registration inventory
+    r1 = client.post("/api/multi-angle-assess", json={"merchant_id": "kirana_bengaluru", "base_daily_inr": 14})
+    assert r1.status_code == 200
+    d1 = r1.json()
+    assert d1["inventory"]["product_groups_count"] >= 4
+    assert d1["inventory"]["estimated_total_inventory_inr"] > 100000
+    assert "trust_score" in d1
+
+    # Opt-in live camera requires face blur (DPDP privacy guardrail)
+    bad_cam = client.post(
+        "/api/monitoring-checkin",
+        json={"merchant_id": "kirana_bengaluru", "mode": "live_camera_opt_in", "live_camera_opt_in": True, "privacy_face_blur": False},
+    )
+    assert bad_cam.status_code == 400
+
+    # Valid opt-in camera with face blur + hazard fix lowers daily rate and raises trust
+    r2 = client.post(
+        "/api/monitoring-checkin",
+        json={
+            "merchant_id": "kirana_bengaluru",
+            "mode": "live_camera_opt_in",
+            "live_camera_opt_in": True,
+            "privacy_face_blur": True,
+            "hazard_fixed_item": "Rice & Atta Sacks (25kg)",
+            "note": "Raised sacks onto 6-inch wooden pallets",
+            "base_daily_inr": 14,
+        },
+    )
+    assert r2.status_code == 200
+    d2 = r2.json()
+    assert d2["monitoring_discount"]["discount_pct"] >= 12.0
+    assert d2["adjusted_daily_inr"] <= 14
+    assert d2["trust_score"]["trust_score_0_to_100"] >= 75.0
+
+    hist = client.get("/api/merchant-history/kirana_bengaluru")
+    assert hist.status_code == 200
+    hd = hist.json()
+    assert hd["live_camera_opt_in"] is True
+    assert hd["hazards_fixed_count"] >= 1
+    assert len(hd["products"]) >= 4
+
+
 def test_live_ai_moment_and_underwriting_if_key_present():
     if not _get_mistral_keys():
         return

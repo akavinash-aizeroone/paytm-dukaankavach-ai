@@ -302,6 +302,10 @@
               <button type="button" id="showTaxonomyBtn" class="btn-secondary btn-sm">7 Common Denial Fixes</button>
               <button type="button" id="showCounterfactualBtn" class="btn-ghost btn-sm">Manual vs. AI Flow</button>
               <button type="button" id="showGraphBtn" class="btn-ghost btn-sm">Knowledge Graph</button>
+              <button type="button" id="runMultiAngleBtn" class="btn-secondary btn-sm">Multi-Angle Inventory</button>
+              <button type="button" id="logCheckinBtn" class="btn-ghost btn-sm">Log Check-In (-6%)</button>
+              <button type="button" id="optInCamBtn" class="btn-ghost btn-sm">Opt-In Camera (-12%)</button>
+              <button type="button" id="showHistoryBtn" class="btn-ghost btn-sm">Shop History</button>
             </div>
             <div id="guardProofBox" class="proof-banner hidden" style="margin-top:10px;"></div>
           </div>
@@ -368,6 +372,58 @@
         </div>
 
         <div class="card span-2">
+          <h3>End-to-End Flow: From Shop Photos to Faster Valid Claims</h3>
+          <p class="sub-caption" style="display:block;margin-bottom:12px;">How multi-angle photos, Paytm daily trading history, optional monitoring, and the Neo4j shop graph work together over time.</p>
+          <div style="overflow-x:auto;">
+            <svg viewBox="0 0 1120 155" width="100%" style="min-width:860px;height:auto;display:block;" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Paytm KoshGuard end-to-end simplified workflow">
+              <defs>
+                <marker id="kgArr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M0 1 L10 5 L0 9 z" fill="#002970"/>
+                </marker>
+              </defs>
+              <rect x="8" y="20" width="160" height="86" rx="8" fill="#002970"/>
+              <text x="88" y="44" text-anchor="middle" fill="#7dd3fc" font-size="10" font-weight="700">STEP 1</text>
+              <text x="88" y="64" text-anchor="middle" fill="#fff" font-size="12.5" font-weight="700">Multi-Angle Photos</text>
+              <text x="88" y="83" text-anchor="middle" fill="#e2e8f0" font-size="10">Front · Aisles · Back · Safety</text>
+
+              <rect x="196" y="20" width="160" height="86" rx="8" fill="#f4f7fb" stroke="#002970" stroke-width="1.5"/>
+              <text x="276" y="44" text-anchor="middle" fill="#0284c7" font-size="10" font-weight="700">STEP 2</text>
+              <text x="276" y="64" text-anchor="middle" fill="#002970" font-size="12.5" font-weight="700">Paytm + Insurer Check</text>
+              <text x="276" y="83" text-anchor="middle" fill="#475569" font-size="10">UPI history + policy fields</text>
+
+              <rect x="384" y="20" width="160" height="86" rx="8" fill="#e6f7fd" stroke="#00baf2" stroke-width="1.5"/>
+              <text x="464" y="44" text-anchor="middle" fill="#0284c7" font-size="10" font-weight="700">STEP 3</text>
+              <text x="464" y="64" text-anchor="middle" fill="#002970" font-size="12.5" font-weight="700">Approve &amp; Disclose</text>
+              <text x="464" y="83" text-anchor="middle" fill="#475569" font-size="10">Top 3 exclusions on Soundbox</text>
+
+              <rect x="572" y="20" width="168" height="86" rx="8" fill="#f4f7fb" stroke="#002970" stroke-width="1.5"/>
+              <text x="656" y="44" text-anchor="middle" fill="#0284c7" font-size="10" font-weight="700">STEP 4</text>
+              <text x="656" y="64" text-anchor="middle" fill="#002970" font-size="12.5" font-weight="700">Check-Ins / Opt-In Cam</text>
+              <text x="656" y="83" text-anchor="middle" fill="#475569" font-size="10">Up to -15% · pre-loss alerts</text>
+
+              <rect x="768" y="20" width="160" height="86" rx="8" fill="#e6f7fd" stroke="#00baf2" stroke-width="1.5"/>
+              <text x="848" y="44" text-anchor="middle" fill="#0284c7" font-size="10" font-weight="700">STEP 5</text>
+              <text x="848" y="64" text-anchor="middle" fill="#002970" font-size="12.5" font-weight="700">Daily Trust &amp; Graph</text>
+              <text x="848" y="83" text-anchor="middle" fill="#475569" font-size="10">Neo4j tracks shop history</text>
+
+              <rect x="956" y="20" width="156" height="86" rx="8" fill="#047857"/>
+              <text x="1034" y="44" text-anchor="middle" fill="#d1fae5" font-size="10" font-weight="700">STEP 6</text>
+              <text x="1034" y="64" text-anchor="middle" fill="#fff" font-size="12.5" font-weight="700">Fair Claim Approval</text>
+              <text x="1034" y="83" text-anchor="middle" fill="#ecfdf5" font-size="10">History backs valid payout</text>
+
+              <line x1="168" y1="63" x2="194" y2="63" stroke="#002970" stroke-width="1.8" marker-end="url(#kgArr)"/>
+              <line x1="356" y1="63" x2="382" y2="63" stroke="#002970" stroke-width="1.8" marker-end="url(#kgArr)"/>
+              <line x1="544" y1="63" x2="570" y2="63" stroke="#002970" stroke-width="1.8" marker-end="url(#kgArr)"/>
+              <line x1="740" y1="63" x2="766" y2="63" stroke="#002970" stroke-width="1.8" marker-end="url(#kgArr)"/>
+              <line x1="928" y1="63" x2="954" y2="63" stroke="#002970" stroke-width="1.8" marker-end="url(#kgArr)"/>
+
+              <path d="M 1034 108 L 1034 134 L 656 134 L 656 108" fill="none" stroke="#00baf2" stroke-width="1.6" stroke-dasharray="5 3" marker-end="url(#kgArr)"/>
+              <text x="845" y="148" text-anchor="middle" fill="#475569" font-size="10.5">Feedback loop: verified history &amp; fixed hazards raise Trust Score and lower future premiums</text>
+            </svg>
+          </div>
+        </div>
+
+        <div class="card span-2">
           <h3>45-Day Pilot Plan &amp; Decision Gates</h3>
           <div class="pilot-table-wrap">
             <table class="pilot-table tnum">
@@ -401,6 +457,6 @@
       </section>
     </main>
 
-    <script src="/static/app.js?v=3.0.0"></script>
+    <script src="/static/app.js?v=3.1.0"></script>
   </body>
 </html>

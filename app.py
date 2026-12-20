@@ -31,6 +31,14 @@ from engine_guards import (
     run_redteam_eval_suite,
 )
 from graph_store import get_graph_store
+from lifecycle_engine import (
+    RECOMMENDED_ANGLES,
+    aggregate_multi_angle_inventory,
+    apply_discount_to_daily_rate,
+    compute_monitoring_discount,
+    compute_shop_trust_score,
+    generate_proactive_alerts,
+)
 
 BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
@@ -38,7 +46,7 @@ STATIC_DIR = BASE_DIR / "static"
 app = FastAPI(
     title="Paytm KoshGuard API",
     description="Claim-first merchant insurance prototype for Paytm Build for India AI Hackathon",
-    version="3.0.0",
+    version="3.1.0",
 )
 
 GRAPH = get_graph_store()
@@ -83,6 +91,26 @@ class BindPolicyRequest(BaseModel):
 class TTSRequest(BaseModel):
     text: str
     language: str | None = None
+
+
+class MultiAngleAssessRequest(BaseModel):
+    merchant_id: str = "kirana_bengaluru"
+    angles: list[str] = Field(default_factory=list)
+    insurer_fields: dict[str, Any] = Field(default_factory=dict)
+    base_daily_inr: int = 14
+    live_camera_opt_in: bool = False
+    privacy_face_blur: bool = True
+
+
+class MonitoringCheckinRequest(BaseModel):
+    merchant_id: str = "kirana_bengaluru"
+    mode: str = "photo_checkin"  # "photo_checkin" | "live_camera_opt_in"
+    live_camera_opt_in: bool = False
+    privacy_face_blur: bool = True
+    hazard_fixed_item: str | None = None
+    note: str = ""
+    base_daily_inr: int = 14
+    imd_alert: str = ""
 
 
 class TranslateSoundboxRequest(BaseModel):
@@ -291,6 +319,127 @@ def eval_redteam() -> dict[str, Any]:
 def counterfactual() -> dict[str, Any]:
     """Return 'Without AI vs Multi-Tier AI Engine' comparison proof for judges."""
     return get_counterfactual_comparison()
+
+
+@app.post("/api/multi-angle-assess")
+def multi_angle_assess(req: MultiAngleAssessRequest) -> dict[str, Any]:
+    """Assess product-level inventory across multiple shop angles + Paytm history + insurer fields."""
+    scenario = next((s for s in MERCHANT_SCENARIOS if s["id"] == req.merchant_id), MERCHANT_SCENARIOS[0])
+    inv = aggregate_multi_angle_inventory(req.merchant_id, angles_submitted=req.angles or None)
+    GRAPH.record_multi_angle_inventory(req.merchant_id, inv["products"], inv["angles_submitted"])
+    if req.live_camera_opt_in:
+        GRAPH.record_monitoring_event(
+            req.merchant_id,
+            mode="live_camera_opt_in",
+            live_camera_opt_in=True,
+            privacy_face_blur=req.privacy_face_blur,
+            note="Opt-in camera connected during registration (faces blurred on edge).",
+        )
+    hist = GRAPH.get_merchant_history(req.merchant_id)
+    disc = compute_monitoring_discount(
+        periodic_checkins_count=hist["checkins_count"],
+        live_camera_opt_in=hist["live_camera_opt_in"] or req.live_camera_opt_in,
+        privacy_face_blur=req.privacy_face_blur,
+        hazards_fixed_count=hist["hazards_fixed_count"],
+    )
+    adjusted_daily = apply_discount_to_daily_rate(req.base_daily_inr, disc["discount_pct"])
+    primary_alert = (scenario.get("recent_events") or [{}])[0].get("imd_alert") or ""
+    alerts = generate_proactive_alerts(inv["products"], imd_alert=primary_alert, live_camera_opt_in=disc["live_camera_opt_in"])
+    trust = compute_shop_trust_score(
+        active_days_30d=scenario.get("active_days_30d", 25),
+        angles_covered=len(hist["angles_covered"]),
+        checkins_count=hist["checkins_count"],
+        live_camera_opt_in=disc["live_camera_opt_in"],
+        hazards_fixed_count=hist["hazards_fixed_count"],
+    )
+    GRAPH.record_trust_snapshot(req.merchant_id, trust)
+    return {
+        "merchant_id": req.merchant_id,
+        "recommended_angles": RECOMMENDED_ANGLES,
+        "inventory": inv,
+        "paytm_signals_used": {
+            "active_days_30d": scenario.get("active_days_30d"),
+            "daily_avg_upi_inr": scenario.get("daily_avg_upi_inr"),
+            "soundbox_id": scenario.get("soundbox_id"),
+        },
+        "insurer_fields_captured": req.insurer_fields or {
+            "premises_type": "Rented storefront",
+            "staff_count": 2,
+            "prior_claims_24m": 0,
+        },
+        "monitoring_discount": disc,
+        "base_daily_inr": req.base_daily_inr,
+        "adjusted_daily_inr": adjusted_daily,
+        "proactive_alerts": alerts,
+        "trust_score": trust,
+        "graph_backend": GRAPH.backend,
+    }
+
+
+@app.post("/api/monitoring-checkin")
+def monitoring_checkin(req: MonitoringCheckinRequest) -> dict[str, Any]:
+    """Log a regular check-in photo, opt-in live camera feed, or verified hazard fix."""
+    if req.live_camera_opt_in and not req.privacy_face_blur:
+        raise HTTPException(
+            status_code=400,
+            detail="DPDP Privacy Rule: Customer face blurring must remain enabled for opt-in live camera feeds.",
+        )
+    scenario = next((s for s in MERCHANT_SCENARIOS if s["id"] == req.merchant_id), MERCHANT_SCENARIOS[0])
+    GRAPH.record_monitoring_event(
+        req.merchant_id,
+        mode=req.mode,
+        live_camera_opt_in=req.live_camera_opt_in,
+        privacy_face_blur=req.privacy_face_blur,
+        hazard_fixed_item=req.hazard_fixed_item,
+        note=req.note,
+    )
+    inv = aggregate_multi_angle_inventory(req.merchant_id)
+    hist = GRAPH.get_merchant_history(req.merchant_id)
+    disc = compute_monitoring_discount(
+        periodic_checkins_count=hist["checkins_count"],
+        live_camera_opt_in=hist["live_camera_opt_in"],
+        privacy_face_blur=req.privacy_face_blur,
+        hazards_fixed_count=hist["hazards_fixed_count"],
+    )
+    adjusted_daily = apply_discount_to_daily_rate(req.base_daily_inr, disc["discount_pct"])
+    alert_ctx = req.imd_alert or (scenario.get("recent_events") or [{}])[0].get("imd_alert") or ""
+    alerts = generate_proactive_alerts(inv["products"], imd_alert=alert_ctx, live_camera_opt_in=hist["live_camera_opt_in"])
+    trust = compute_shop_trust_score(
+        active_days_30d=scenario.get("active_days_30d", 25),
+        angles_covered=len(hist["angles_covered"]) or len(inv["angles_submitted"]),
+        checkins_count=hist["checkins_count"],
+        live_camera_opt_in=hist["live_camera_opt_in"],
+        hazards_fixed_count=hist["hazards_fixed_count"],
+    )
+    GRAPH.record_trust_snapshot(req.merchant_id, trust)
+    return {
+        "merchant_id": req.merchant_id,
+        "monitoring_discount": disc,
+        "base_daily_inr": req.base_daily_inr,
+        "adjusted_daily_inr": adjusted_daily,
+        "proactive_alerts": alerts,
+        "trust_score": trust,
+        "history_counts": {
+            "checkins": hist["checkins_count"],
+            "hazards_fixed": hist["hazards_fixed_count"],
+            "live_camera_opt_in": hist["live_camera_opt_in"],
+        },
+    }
+
+
+@app.get("/api/merchant-history/{merchant_id}")
+def merchant_history(merchant_id: str) -> dict[str, Any]:
+    """Return full longitudinal shop history tracked in Neo4j / SQLite graph."""
+    hist = GRAPH.get_merchant_history(merchant_id)
+    scenario = next((s for s in MERCHANT_SCENARIOS if s["id"] == merchant_id), MERCHANT_SCENARIOS[0])
+    hist["latest_trust_score"] = compute_shop_trust_score(
+        active_days_30d=scenario.get("active_days_30d", 25),
+        angles_covered=len(hist["angles_covered"]),
+        checkins_count=hist["checkins_count"],
+        live_camera_opt_in=hist["live_camera_opt_in"],
+        hazards_fixed_count=hist["hazards_fixed_count"],
+    )
+    return hist
 
 
 @app.get("/api/graph-summary")

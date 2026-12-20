@@ -311,6 +311,149 @@ class KoshGuardGraphStore:
             "hops": 2 if len(rows) >= 2 else 0,
         }
 
+    def record_multi_angle_inventory(
+        self,
+        merchant_id: str,
+        products: list[dict[str, Any]],
+        angles: list[str],
+    ) -> dict[str, Any]:
+        """Persist every product lot, photo angle, and detected elevation/peril risk in the graph."""
+        import hashlib
+
+        for ang in sorted(set(angles)):
+            aid = f"{merchant_id}:angle:{ang}"
+            self._merge_node("KG_PhotoAngle", aid, {"merchant_id": merchant_id, "angle": ang})
+            self._merge_edge("HAS_ANGLE", "KG_Merchant", merchant_id, "KG_PhotoAngle", aid)
+
+        for p in products:
+            slug = hashlib.sha256(f"{merchant_id}:{p['sku_group']}".encode()).hexdigest()[:10]
+            pid = f"ITEM-{slug}"
+            total_val = int(p.get("qty_est", 1)) * int(p.get("unit_val_inr", 0))
+            self._merge_node(
+                "KG_ProductItem",
+                pid,
+                {
+                    "merchant_id": merchant_id,
+                    "sku_group": p["sku_group"],
+                    "qty_est": p.get("qty_est", 1),
+                    "unit_val_inr": p.get("unit_val_inr", 0),
+                    "total_val_inr": total_val,
+                    "angle": p.get("angle", "front_counter"),
+                    "elevation_in": p.get("elevation_in", 12),
+                    "peril_risk": p.get("peril_risk", "general"),
+                },
+            )
+            self._merge_edge("HAS_PRODUCT_LOT", "KG_Merchant", merchant_id, "KG_ProductItem", pid)
+            aid = f"{merchant_id}:angle:{p.get('angle', 'front_counter')}"
+            self._merge_edge("CAPTURED_IN", "KG_ProductItem", pid, "KG_PhotoAngle", aid)
+            if int(p.get("elevation_in", 12)) < 6 and p.get("peril_risk") in ("waterlogging", "dampness"):
+                hid = f"HAZ-{slug}"
+                self._merge_node(
+                    "KG_Hazard",
+                    hid,
+                    {"merchant_id": merchant_id, "item": p["sku_group"], "type": "low_floor_elevation", "status": "OPEN"},
+                )
+                self._merge_edge("FLAGGED_HAZARD", "KG_ProductItem", pid, "KG_Hazard", hid)
+
+        return self.get_merchant_history(merchant_id)
+
+    def record_monitoring_event(
+        self,
+        merchant_id: str,
+        *,
+        mode: str,
+        live_camera_opt_in: bool,
+        privacy_face_blur: bool,
+        hazard_fixed_item: str | None = None,
+        note: str = "",
+    ) -> None:
+        """Track ongoing photo check-ins, opt-in live camera feed, and hazard fixes over time."""
+        import uuid
+
+        now = datetime.now(timezone.utc).isoformat()
+        cid = f"MON-{uuid.uuid4().hex[:8].upper()}"
+        self._merge_node(
+            "KG_MonitoringEvent",
+            cid,
+            {
+                "merchant_id": merchant_id,
+                "mode": mode,
+                "live_camera_opt_in": live_camera_opt_in,
+                "privacy_face_blur": privacy_face_blur,
+                "hazard_fixed_item": hazard_fixed_item or "",
+                "note": note,
+                "recorded_at": now,
+            },
+        )
+        self._merge_edge("MONITORED_BY", "KG_Merchant", merchant_id, "KG_MonitoringEvent", cid)
+        if live_camera_opt_in:
+            cam_id = f"CAM-{merchant_id}"
+            self._merge_node(
+                "KG_CameraFeed",
+                cam_id,
+                {"merchant_id": merchant_id, "opt_in": True, "privacy_face_blur": privacy_face_blur, "updated_at": now},
+            )
+            self._merge_edge("HAS_CAMERA", "KG_Merchant", merchant_id, "KG_CameraFeed", cam_id)
+        if hazard_fixed_item:
+            fix_id = f"FIX-{uuid.uuid4().hex[:8].upper()}"
+            self._merge_node("KG_Mitigation", fix_id, {"merchant_id": merchant_id, "item": hazard_fixed_item, "note": note, "fixed_at": now})
+            self._merge_edge("MITIGATED_HAZARD", "KG_Merchant", merchant_id, "KG_Mitigation", fix_id)
+
+    def record_trust_snapshot(self, merchant_id: str, trust_data: dict[str, Any]) -> None:
+        import uuid
+
+        tid = f"TR-{uuid.uuid4().hex[:8].upper()}"
+        self._merge_node(
+            "KG_TrustSnapshot",
+            tid,
+            {
+                "merchant_id": merchant_id,
+                "score": trust_data["trust_score_0_to_100"],
+                "tier": trust_data["tier"],
+                "breakdown": trust_data["breakdown"],
+                "recorded_at": datetime.now(timezone.utc).isoformat(),
+            },
+        )
+        self._merge_edge("HAS_TRUST_SNAPSHOT", "KG_Merchant", merchant_id, "KG_TrustSnapshot", tid)
+
+    def get_merchant_history(self, merchant_id: str) -> dict[str, Any]:
+        """Return full longitudinal shop history tracked in the graph for a merchant."""
+        def _nodes_for(label: str) -> list[dict[str, Any]]:
+            with _lock, sqlite3.connect(self.sqlite_path) as conn:
+                rows = conn.execute(
+                    "SELECT props_json FROM kg_nodes WHERE label = ? ORDER BY updated_at ASC",
+                    (label,),
+                ).fetchall()
+            out = []
+            for (pj,) in rows:
+                props = json.loads(pj)
+                if props.get("merchant_id") == merchant_id:
+                    out.append(props)
+            return out
+
+        products = _nodes_for("KG_ProductItem")
+        angles = _nodes_for("KG_PhotoAngle")
+        hazards = _nodes_for("KG_Hazard")
+        mitigations = _nodes_for("KG_Mitigation")
+        monitoring = _nodes_for("KG_MonitoringEvent")
+        cameras = _nodes_for("KG_CameraFeed")
+        trust_history = _nodes_for("KG_TrustSnapshot")
+        checkins_count = sum(1 for m in monitoring if m.get("mode") == "photo_checkin")
+        live_cam = any(c.get("opt_in") and c.get("privacy_face_blur", True) for c in cameras)
+        return {
+            "merchant_id": merchant_id,
+            "backend": self.backend,
+            "angles_covered": sorted({a["angle"] for a in angles}),
+            "products": products,
+            "hazards": hazards,
+            "mitigations": mitigations,
+            "monitoring_events": monitoring,
+            "checkins_count": checkins_count,
+            "live_camera_opt_in": live_cam,
+            "hazards_fixed_count": len(mitigations),
+            "trust_history": trust_history[-5:],
+        }
+
     def get_summary(self) -> dict[str, Any]:
         with _lock, sqlite3.connect(self.sqlite_path) as conn:
             node_counts = {

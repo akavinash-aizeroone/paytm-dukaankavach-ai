@@ -1,5 +1,13 @@
 # Changelog — Paytm KoshGuard
 
+## v3.1.0 — 2026-12-20
+- **Continuous Underwriting & Full Shop History Graph (`lifecycle_engine.py`, `graph_store.py`):**
+  - Added multi-angle shop photo inventory aggregation (`POST /api/multi-angle-assess`) capturing product lots, shelf elevation, photo angles, and peril risk inside Neo4j/SQLite graph (`KG_PhotoAngle`, `KG_ProductItem`, `KG_Hazard`).
+  - Added regular check-in photos, opt-in live camera feeds with mandatory DPDP customer face blurring (`HTTP 400` if disabled), verified hazard mitigation tracking, proactive pre-loss alerts, and illustrative monitoring discounts up to `-15%` (`POST /api/monitoring-checkin`).
+  - Added longitudinal **Shop Trust Score (0–100)** (`GET /api/merchant-history/{merchant_id}`) combining Paytm UPI active-day consistency, multi-angle coverage, ongoing monitoring, resolved hazards, and clean claim history.
+  - Added a simplified **6-step visual end-to-end flowchart** in both the live UI (`Case Study & Pilot`) and `submission-pack.html`, plus interactive **Multi-Angle Inventory**, **Log Check-In (-6%)**, **Opt-In Camera (-12%)**, and **Shop History** controls.
+  - Expanded eval harness to **9 tracks** (`EV-GRAPH-02`).
+
 ## v3.0.0 — 2026-12-20
 - **Project Rename → Paytm KoshGuard:** Renamed across UI, API, PDFs, `submission-pack.html`, code, and docs (`PIBPL-KG-*` policy IDs).
 - **Authoritative Real-World Datasets (`data/authoritative/`):**

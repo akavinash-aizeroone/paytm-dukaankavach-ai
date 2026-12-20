@@ -960,6 +960,51 @@ async function runGuardProofPanel(mode) {
       const edges = Object.entries(data.edges_by_type || {}).map(([k, v]) => `${humanize(k)}: ${v}`).join(" · ");
       const modeLbl = data.backend === "neo4j_bolt" ? "Neo4j Live (Bolt)" : "SQLite Property Graph (Neo4j-compatible)";
       box.innerHTML = `<strong>Knowledge Graph · ${modeLbl}</strong><br/>Nodes (${data.total_nodes}): ${labels || "None"}<br/>Links (${data.total_edges}): ${edges || "None"}`;
+    } else if (mode === "multiangle") {
+      const s = state.currentScenario;
+      const res = await fetch("/api/multi-angle-assess", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ merchant_id: s.id, base_daily_inr: 14 }),
+      });
+      const data = await res.json();
+      const items = (data.inventory.products || [])
+        .map((p) => `• <strong>${p.sku_group}</strong> (${p.qty_est} units, ${inr(p.qty_est * p.unit_val_inr)}, ${p.elevation_in}" off floor · ${humanize(p.angle)})`)
+        .join("<br/>");
+      const alerts = (data.proactive_alerts || [])
+        .map((a) => `<br/><span style="color:var(--warn);"><strong>Pre-Loss Alert:</strong> ${a.item} — ${a.action}</span>`)
+        .join("");
+      box.innerHTML = `<strong>Multi-Angle Shop Inventory (${data.inventory.angles_coverage_pct}% angles · ${inr(data.inventory.estimated_total_inventory_inr)} est.)</strong><br/>` +
+        items +
+        `<br/><strong>Trust Score:</strong> ${data.trust_score.trust_score_0_to_100}/100 (${data.trust_score.tier}) · <strong>Rate:</strong> ${inr(data.adjusted_daily_inr)}/active day (-${data.monitoring_discount.discount_pct}%)` +
+        alerts;
+    } else if (mode === "checkin" || mode === "camera") {
+      const s = state.currentScenario;
+      const isCam = mode === "camera";
+      const res = await fetch("/api/monitoring-checkin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          merchant_id: s.id,
+          mode: isCam ? "live_camera_opt_in" : "photo_checkin",
+          live_camera_opt_in: isCam,
+          privacy_face_blur: true,
+          hazard_fixed_item: isCam ? "Raised bottom sacks to 6\"+ pallet" : null,
+          note: isCam ? "Opt-in camera enabled with customer face blur." : "Weekly shop condition check-in photo logged.",
+          base_daily_inr: 14,
+        }),
+      });
+      const data = await res.json();
+      box.innerHTML = `<strong>${isCam ? "Opt-In Live Camera Connected (Faces Blurred)" : "Regular Check-In Photo Logged"}</strong><br/>` +
+        `Monitoring Discount: <strong>-${data.monitoring_discount.discount_pct}%</strong> → <strong>${inr(data.adjusted_daily_inr)}/active day</strong> (from ${inr(data.base_daily_inr)})<br/>` +
+        `Trust Score: <strong>${data.trust_score.trust_score_0_to_100}/100 (${data.trust_score.tier})</strong> · ${data.trust_score.claim_approval_impact}`;
+    } else if (mode === "history") {
+      const s = state.currentScenario;
+      const data = await (await fetch(`/api/merchant-history/${s.id}`)).json();
+      const t = data.latest_trust_score;
+      box.innerHTML = `<strong>Shop Graph History (${s.merchant_name})</strong><br/>` +
+        `Angles captured: ${data.angles_covered.length}/5 · Products tracked: ${data.products.length} · Check-ins: ${data.checkins_count} · Hazards fixed: ${data.hazards_fixed_count} · Live camera: ${data.live_camera_opt_in ? "Opt-in (face blur ON)" : "Off"}<br/>` +
+        `Trust Score: <strong>${t.trust_score_0_to_100}/100 (${t.tier})</strong> — ${t.claim_approval_impact}`;
     } else {
       const data = await (await fetch("/api/counterfactual")).json();
       box.innerHTML = `<strong>${data.title}</strong><br/>Without AI: ${data.without_ai.form_fields} fields, ${data.without_ai.onboarding_time}, ${data.without_ai.claim_turnaround}.<br/>With AI Engine: ${data.with_ai_engine.form_fields} fields, ${data.with_ai_engine.onboarding_time}, ${data.with_ai_engine.claim_turnaround}.`;
@@ -1024,6 +1069,10 @@ function bindTopLevelEvents() {
   qs("showTaxonomyBtn").addEventListener("click", () => runGuardProofPanel("taxonomy"));
   qs("showCounterfactualBtn").addEventListener("click", () => runGuardProofPanel("counterfactual"));
   qs("showGraphBtn").addEventListener("click", () => runGuardProofPanel("graph"));
+  qs("runMultiAngleBtn").addEventListener("click", () => runGuardProofPanel("multiangle"));
+  qs("logCheckinBtn").addEventListener("click", () => runGuardProofPanel("checkin"));
+  qs("optInCamBtn").addEventListener("click", () => runGuardProofPanel("camera"));
+  qs("showHistoryBtn").addEventListener("click", () => runGuardProofPanel("history"));
   qs("playSoundboxBtn").addEventListener("click", playSoundbox);
   qs("recordUnderwriteBtn").addEventListener("click", (e) => toggleRecording("merchantNote", e.currentTarget));
   qs("recordClaimBtn").addEventListener("click", (e) => toggleRecording("claimNote", e.currentTarget));

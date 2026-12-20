@@ -92,6 +92,43 @@ def run_all() -> int:
         g_ok = link["cross_merchant_ring"] is True and link["hops"] == 2 and len(link["linked_merchants"]) == 2
         results.append(("EV-GRAPH-01", g_ok, f"2-hop cross-merchant fraud ring detected ({link['backend']})"))
 
+    # 7b. EV-GRAPH-02: Multi-angle inventory, opt-in camera discount, hazard fix & trust history
+    import lifecycle_engine
+
+    with tempfile.TemporaryDirectory() as td:
+        gs2 = KoshGuardGraphStore(sqlite_path=Path(td) / "eval2.db")
+        inv = lifecycle_engine.aggregate_multi_angle_inventory("kirana_bengaluru")
+        gs2.record_multi_angle_inventory("kirana_bengaluru", inv["products"], inv["angles_submitted"])
+        gs2.record_monitoring_event(
+            "kirana_bengaluru",
+            mode="live_camera_opt_in",
+            live_camera_opt_in=True,
+            privacy_face_blur=True,
+            hazard_fixed_item="Rice & Atta Sacks (25kg)",
+            note="Raised onto 6in pallet",
+        )
+        h2 = gs2.get_merchant_history("kirana_bengaluru")
+        disc = lifecycle_engine.compute_monitoring_discount(
+            periodic_checkins_count=h2["checkins_count"],
+            live_camera_opt_in=h2["live_camera_opt_in"],
+            privacy_face_blur=True,
+            hazards_fixed_count=h2["hazards_fixed_count"],
+        )
+        trust = lifecycle_engine.compute_shop_trust_score(
+            active_days_30d=29,
+            angles_covered=len(h2["angles_covered"]),
+            checkins_count=h2["checkins_count"],
+            live_camera_opt_in=h2["live_camera_opt_in"],
+            hazards_fixed_count=h2["hazards_fixed_count"],
+        )
+        lc_ok = (
+            len(h2["products"]) >= 4
+            and h2["live_camera_opt_in"] is True
+            and disc["discount_pct"] >= 12.0
+            and trust["trust_score_0_to_100"] >= 75.0
+        )
+        results.append(("EV-GRAPH-02", lc_ok, f"Multi-angle ({len(h2['products'])} items), cam -{disc['discount_pct']}%, trust {trust['trust_score_0_to_100']}/100"))
+
     # 8. EV-BRAND-01: KoshGuard rename & Paytm dual-blue palette compliance
     check_files = [
         ROOT / "static" / "index.html",
