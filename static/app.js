@@ -55,7 +55,17 @@ async function checkHealth() {
   try {
     const res = await fetch("/api/health");
     const data = await res.json();
-    dot.textContent = data.ai_ready ? "AI Live" : "Key Missing";
+    const ps = data.provider_status || {};
+    const active = ps.active_providers || [];
+    if (active.length >= 2) {
+      dot.textContent = `${active.length} AI Live`;
+    } else if (active[0] === "gemini") {
+      dot.textContent = "Gemini Live";
+    } else if (active[0] === "mistral") {
+      dot.textContent = "Mistral Live";
+    } else {
+      dot.textContent = data.ai_ready ? "AI Live" : "Key Missing";
+    }
   } catch {
     dot.textContent = "Offline";
   }

@@ -29,12 +29,37 @@ from engine_guards import (
 MISTRAL_CHAT_URL = "https://api.mistral.ai/v1/chat/completions"
 MISTRAL_TTS_URL = "https://api.mistral.ai/v1/audio/speech"
 MISTRAL_TRANSCRIBE_URL = "https://api.mistral.ai/v1/audio/transcriptions"
+GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models"
 
 VISION_MODEL = os.environ.get("DUKAANKAVACH_VISION_MODEL", "ministral-14b-latest")
 TEXT_MODEL = os.environ.get("DUKAANKAVACH_TEXT_MODEL", "ministral-14b-latest")
 FALLBACK_MODELS = ["ministral-14b-latest", "ministral-8b-latest", "mistral-small-latest"]
+GEMINI_MODEL = os.environ.get("DUKAANKAVACH_GEMINI_MODEL", "gemini-2.5-flash")
+GEMINI_FALLBACK_MODELS = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash"]
 TTS_MODEL = "voxtral-mini-tts-latest"
 TTS_VOICE_ID = "98559b22-62b5-4a64-a7cd-fc78ca41faa8"  # Paul - Confident
+
+
+def _load_dotenv_if_present() -> None:
+    """Load repo/.env variables without overriding already-set OS environment variables."""
+    env_path = Path(__file__).resolve().parent / ".env"
+    if not env_path.exists():
+        return
+    try:
+        for raw in env_path.read_text(encoding="utf-8").splitlines():
+            line = raw.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, val = line.split("=", 1)
+            key = key.strip()
+            val = val.strip().strip('"').strip("'")
+            if key and key not in os.environ and val and not val.startswith("your_"):
+                os.environ[key] = val
+    except OSError:
+        pass
+
+
+_load_dotenv_if_present()
 
 LANGUAGE_NAMES = {
     "en": "English",
@@ -46,12 +71,47 @@ LANGUAGE_NAMES = {
 }
 
 
-def _get_mistral_keys() -> list[str]:
-    keys = [os.environ.get("MISTRAL_API_KEY", "").strip()]
+def _get_env_keys(exact_names: tuple[str, ...], prefixes: tuple[str, ...]) -> list[str]:
+    """Collect deduplicated API keys from env vars (never logs or returns placeholders)."""
+    _load_dotenv_if_present()
+    keys: list[str] = []
+    for name in exact_names:
+        val = os.environ.get(name, "").strip()
+        if val and not val.startswith("your_"):
+            keys.append(val)
     for name in sorted(os.environ):
-        if name.startswith("MISTRAL_API_KEY_"):
-            keys.append(os.environ[name].strip())
-    return [k for k in dict.fromkeys(keys) if k]
+        if any(name.startswith(p) for p in prefixes):
+            val = os.environ[name].strip()
+            if val and not val.startswith("your_"):
+                keys.append(val)
+    return list(dict.fromkeys(keys))
+
+
+def _get_mistral_keys() -> list[str]:
+    return _get_env_keys(("MISTRAL_API_KEY",), ("MISTRAL_API_KEY_",))
+
+
+def _get_gemini_keys() -> list[str]:
+    return _get_env_keys(("GEMINI_API_KEY", "GOOGLE_API_KEY"), ("GEMINI_API_KEY_", "GOOGLE_API_KEY_"))
+
+
+def get_provider_status() -> dict[str, Any]:
+    """Return safe provider readiness metadata (counts & names only — zero secret values)."""
+    mistral_count = len(_get_mistral_keys())
+    gemini_count = len(_get_gemini_keys())
+    active: list[str] = []
+    if mistral_count:
+        active.append("mistral")
+    if gemini_count:
+        active.append("gemini")
+    preferred = os.environ.get("DUKAANKAVACH_AI_PROVIDER", "auto").strip().lower() or "auto"
+    return {
+        "ai_ready": bool(active),
+        "mistral_keys_count": mistral_count,
+        "gemini_keys_count": gemini_count,
+        "active_providers": active,
+        "preferred_provider": preferred,
+    }
 
 
 def mask_pii(text: str) -> tuple[str, list[str]]:
@@ -94,7 +154,141 @@ def _extract_json_object(raw_text: str) -> dict[str, Any]:
         return json.loads(match.group(0))
 
 
+def _messages_to_gemini_payload(
+    messages: list[dict[str, Any]],
+    temperature: float,
+    max_tokens: int,
+    json_mode: bool = True,
+) -> dict[str, Any]:
+    """Convert OpenAI-style chat messages (including base64 image_url) into Gemini REST payload."""
+    system_parts: list[dict[str, Any]] = []
+    contents: list[dict[str, Any]] = []
+
+    for msg in messages:
+        role = msg.get("role", "user")
+        content = msg.get("content", "")
+        parts: list[dict[str, Any]] = []
+        if isinstance(content, str):
+            parts.append({"text": content})
+        elif isinstance(content, list):
+            for item in content:
+                if item.get("type") == "text":
+                    parts.append({"text": item.get("text", "")})
+                elif item.get("type") == "image_url":
+                    url = item.get("image_url", "")
+                    if isinstance(url, dict):
+                        url = url.get("url", "")
+                    if isinstance(url, str) and url.startswith("data:") and ";base64," in url:
+                        header, b64_data = url.split(";base64,", 1)
+                        mime = header.split(":", 1)[1] if ":" in header else "image/jpeg"
+                        parts.append({"inline_data": {"mime_type": mime, "data": b64_data}})
+        if not parts:
+            continue
+        if role == "system":
+            system_parts.extend(parts)
+        else:
+            gem_role = "model" if role == "assistant" else "user"
+            contents.append({"role": gem_role, "parts": parts})
+
+    gen_cfg: dict[str, Any] = {
+        "temperature": temperature,
+        "maxOutputTokens": max_tokens,
+    }
+    if json_mode:
+        gen_cfg["responseMimeType"] = "application/json"
+
+    payload: dict[str, Any] = {
+        "contents": contents,
+        "generationConfig": gen_cfg,
+    }
+    if system_parts:
+        payload["system_instruction"] = {"parts": system_parts}
+    return payload
+
+
+async def _call_gemini_chat(
+    messages: list[dict[str, Any]],
+    model: str | None = None,
+    temperature: float = 0.2,
+    max_tokens: int = 1200,
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    keys = _get_gemini_keys()
+    if not keys:
+        raise RuntimeError("No GEMINI_API_KEY / GOOGLE_API_KEY configured in environment.")
+
+    primary = model or os.environ.get("DUKAANKAVACH_GEMINI_MODEL", GEMINI_MODEL)
+    candidate_models = list(dict.fromkeys([primary, *GEMINI_FALLBACK_MODELS]))
+    payload = _messages_to_gemini_payload(messages, temperature=temperature, max_tokens=max_tokens, json_mode=True)
+    last_error: Exception | None = None
+
+    async with httpx.AsyncClient(timeout=35.0) as client:
+        for candidate_model in candidate_models:
+            url = f"{GEMINI_BASE_URL}/{candidate_model}:generateContent"
+            for key in keys:
+                try:
+                    resp = await client.post(url, params={"key": key}, json=payload)
+                    if resp.status_code in (400, 401, 403, 404, 429, 500, 502, 503):
+                        last_error = RuntimeError(f"{candidate_model} status {resp.status_code}")
+                        continue
+                    resp.raise_for_status()
+                    body = resp.json()
+                    cand = (body.get("candidates") or [{}])[0]
+                    parts = (cand.get("content") or {}).get("parts") or []
+                    text = "".join(p.get("text", "") for p in parts if isinstance(p, dict))
+                    parsed = _extract_json_object(text)
+                    meta = {
+                        "provider": "Google Gemini",
+                        "model": candidate_model,
+                        "usage": body.get("usageMetadata", {}),
+                        "live_inference": True,
+                    }
+                    return parsed, meta
+                except Exception as exc:
+                    last_error = exc
+                    continue
+    raise RuntimeError(f"Gemini inference failed: {last_error}")
+
+
 async def _call_mistral_chat(
+    messages: list[dict[str, Any]],
+    model: str = VISION_MODEL,
+    temperature: float = 0.2,
+    max_tokens: int = 1200,
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Unified multi-provider JSON inference router (Mistral AI <-> Google Gemini automatic failover)."""
+    preferred = os.environ.get("DUKAANKAVACH_AI_PROVIDER", "auto").strip().lower() or "auto"
+    has_mistral = bool(_get_mistral_keys())
+    has_gemini = bool(_get_gemini_keys())
+
+    if not has_mistral and not has_gemini:
+        raise RuntimeError("No MISTRAL_API_KEY or GEMINI_API_KEY configured in environment or .env.")
+
+    order: list[str]
+    if preferred == "gemini":
+        order = ["gemini", "mistral"]
+    else:
+        order = ["mistral", "gemini"]
+
+    errors: list[str] = []
+    for idx, provider in enumerate(order):
+        if provider == "mistral" and has_mistral:
+            try:
+                parsed, meta = await _call_mistral_direct(messages, model=model, temperature=temperature, max_tokens=max_tokens)
+                meta["fallback_used"] = idx > 0 and bool(errors)
+                return parsed, meta
+            except Exception as exc:
+                errors.append(f"mistral: {exc}")
+        elif provider == "gemini" and has_gemini:
+            try:
+                parsed, meta = await _call_gemini_chat(messages, temperature=temperature, max_tokens=max_tokens)
+                meta["fallback_used"] = idx > 0 and bool(errors)
+                return parsed, meta
+            except Exception as exc:
+                errors.append(f"gemini: {exc}")
+    raise RuntimeError(f"All AI providers failed: {' | '.join(errors)}")
+
+
+async def _call_mistral_direct(
     messages: list[dict[str, Any]],
     model: str = VISION_MODEL,
     temperature: float = 0.2,
@@ -576,26 +770,61 @@ async def synthesize_soundbox_audio(text: str) -> tuple[bytes, str]:
 
 
 async def transcribe_voice_note(audio_bytes: bytes, filename: str, mime_type: str) -> str:
-    """Transcribe merchant audio using Mistral Voxtral Transcribe."""
-    keys = _get_mistral_keys()
-    if not keys:
-        raise RuntimeError("No MISTRAL_API_KEY configured.")
+    """Transcribe merchant audio via Mistral Voxtral Transcribe with Google Gemini audio fallback."""
+    mistral_keys = _get_mistral_keys()
+    gemini_keys = _get_gemini_keys()
+    if not mistral_keys and not gemini_keys:
+        raise RuntimeError("No MISTRAL_API_KEY or GEMINI_API_KEY configured.")
 
-    async with httpx.AsyncClient(timeout=25.0) as client:
-        for idx, key in enumerate(keys):
-            files = {"file": (filename, audio_bytes, mime_type)}
-            data = {"model": "voxtral-mini-transcribe-latest"}
-            resp = await client.post(
-                MISTRAL_TRANSCRIBE_URL,
-                headers={"Authorization": f"Bearer {key}"},
-                data=data,
-                files=files,
-            )
-            if resp.status_code in (401, 429, 500, 502, 503) and idx + 1 < len(keys):
-                continue
-            resp.raise_for_status()
-            return resp.json().get("text", "").strip()
-    raise RuntimeError("Audio transcription failed.")
+    if mistral_keys:
+        async with httpx.AsyncClient(timeout=25.0) as client:
+            for key in mistral_keys:
+                try:
+                    files = {"file": (filename, audio_bytes, mime_type)}
+                    data = {"model": "voxtral-mini-transcribe-latest"}
+                    resp = await client.post(
+                        MISTRAL_TRANSCRIBE_URL,
+                        headers={"Authorization": f"Bearer {key}"},
+                        data=data,
+                        files=files,
+                    )
+                    if resp.status_code in (401, 429, 500, 502, 503):
+                        continue
+                    resp.raise_for_status()
+                    return resp.json().get("text", "").strip()
+                except Exception:
+                    continue
+
+    if gemini_keys:
+        b64 = base64.b64encode(audio_bytes).decode("ascii")
+        payload = {
+            "contents": [
+                {
+                    "role": "user",
+                    "parts": [
+                        {"text": "Transcribe this merchant voice note accurately in the spoken language (or simple transliteration). Return plain text only."},
+                        {"inline_data": {"mime_type": mime_type or "audio/webm", "data": b64}},
+                    ],
+                }
+            ],
+            "generationConfig": {"temperature": 0.0, "maxOutputTokens": 400},
+        }
+        primary = os.environ.get("DUKAANKAVACH_GEMINI_MODEL", GEMINI_MODEL)
+        async with httpx.AsyncClient(timeout=25.0) as client:
+            for candidate_model in list(dict.fromkeys([primary, *GEMINI_FALLBACK_MODELS])):
+                url = f"{GEMINI_BASE_URL}/{candidate_model}:generateContent"
+                for key in gemini_keys:
+                    try:
+                        resp = await client.post(url, params={"key": key}, json=payload)
+                        if resp.status_code in (400, 401, 403, 404, 429, 500, 502, 503):
+                            continue
+                        resp.raise_for_status()
+                        cand = (resp.json().get("candidates") or [{}])[0]
+                        parts = (cand.get("content") or {}).get("parts") or []
+                        return "".join(p.get("text", "") for p in parts if isinstance(p, dict)).strip()
+                    except Exception:
+                        continue
+    raise RuntimeError("Audio transcription failed across configured providers.")
 
 
 def load_sample_image_bytes(relative_path: str) -> tuple[bytes, str]:

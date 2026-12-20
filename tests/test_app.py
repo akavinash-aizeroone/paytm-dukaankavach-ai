@@ -251,6 +251,63 @@ def test_preloss_contract_readiness_exclusions_and_average_clause():
     assert ready["claim_readiness_score_0_to_100"] >= 80
 
 
+def test_multi_provider_status_gemini_payload_and_failover(monkeypatch):
+    import asyncio
+    import ai_engine
+
+    monkeypatch.setenv("MISTRAL_API_KEY", "your_mistral_api_key_here")
+    monkeypatch.setenv("GEMINI_API_KEY", "fake-gem-1")
+    monkeypatch.setenv("GEMINI_API_KEY_2", "fake-gem-2")
+    monkeypatch.setenv("GOOGLE_API_KEY", "fake-gem-1")  # duplicate should dedupe
+
+    status = ai_engine.get_provider_status()
+    assert status["mistral_keys_count"] == 0
+    assert status["gemini_keys_count"] == 2
+    assert status["active_providers"] == ["gemini"]
+    assert status["ai_ready"] is True
+
+    # Verify /api/health returns safe counts with zero key strings
+    h = client.get("/api/health").json()
+    assert "provider_status" in h
+    assert "fake-gem-1" not in str(h)
+
+    # Verify OpenAI -> Gemini multimodal payload conversion
+    payload = ai_engine._messages_to_gemini_payload(
+        [
+            {"role": "system", "content": "Return JSON."},
+            {
+                "role": "user",
+                "content": [
+                    {"type": "text", "text": "Inspect shop"},
+                    {"type": "image_url", "image_url": "data:image/jpeg;base64,QUJD"},
+                ],
+            },
+        ],
+        temperature=0.2,
+        max_tokens=300,
+    )
+    assert payload["system_instruction"]["parts"][0]["text"] == "Return JSON."
+    assert payload["generationConfig"]["responseMimeType"] == "application/json"
+    assert payload["contents"][0]["parts"][1]["inline_data"] == {"mime_type": "image/jpeg", "data": "QUJD"}
+
+    # Verify automatic failover from Mistral -> Gemini when Mistral fails
+    monkeypatch.setenv("MISTRAL_API_KEY", "fake-mis-1")
+    monkeypatch.setenv("DUKAANKAVACH_AI_PROVIDER", "auto")
+
+    async def fail_mistral(*args, **kwargs):
+        raise RuntimeError("429 rate limited")
+
+    async def ok_gemini(*args, **kwargs):
+        return {"ok": True}, {"provider": "Google Gemini", "model": "gemini-2.5-flash", "live_inference": True}
+
+    monkeypatch.setattr(ai_engine, "_call_mistral_direct", fail_mistral)
+    monkeypatch.setattr(ai_engine, "_call_gemini_chat", ok_gemini)
+    parsed, meta = asyncio.run(ai_engine._call_mistral_chat([{"role": "user", "content": "hi"}]))
+    assert parsed == {"ok": True}
+    assert meta["provider"] == "Google Gemini"
+    assert meta["fallback_used"] is True
+
+
 def test_live_ai_moment_and_underwriting_if_key_present():
     if not _get_mistral_keys():
         return

@@ -14,9 +14,9 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from ai_engine import (
-    _get_mistral_keys,
     assess_claim,
     evaluate_moment_trigger,
+    get_provider_status,
     load_sample_image_bytes,
     run_shop_underwriting,
     synthesize_soundbox_audio,
@@ -37,7 +37,7 @@ STATIC_DIR = BASE_DIR / "static"
 app = FastAPI(
     title="Paytm DukaanKavach API",
     description="AI-first moment-of-need merchant insurance prototype for Paytm Build for India AI Hackathon",
-    version="2.0.2",
+    version="2.1.0",
 )
 
 app.add_middleware(
@@ -85,9 +85,11 @@ class TranslateSoundboxRequest(BaseModel):
 
 @app.get("/api/health")
 def health() -> dict[str, Any]:
+    status = get_provider_status()
     return {
         "status": "ok",
-        "ai_ready": bool(_get_mistral_keys()),
+        "ai_ready": status["ai_ready"],
+        "provider_status": status,
         "broker_entity": IRDAI_PARTNER_CATALOG["broker_entity"],
         "timestamp": datetime.now(timezone.utc).isoformat(),
     }
