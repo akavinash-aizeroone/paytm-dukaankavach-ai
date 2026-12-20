@@ -1,5 +1,12 @@
 # Changelog — Paytm DukaanKavach
 
+## v2.0.2 — 2026-12-20
+- **Official Paytm Brand Kit & Assets:** Added local offline official SVG logos (`paytm_logo_official.svg`, `paytm_standalone.svg`, `paytm_header_alt.svg` from `pwebassets.paytm.com`), updated brand tokens (`#002970`, `#00BAF2`), Soundbox standalone logo pill, browser favicon, and inline SVG tab icons.
+- **KavachCam Phase-2/3 Roadmap Research:** Added `docs/research/01_KAVACHCAM_LIVE_VISION_AND_INCENTIVES_RESEARCH.md` covering verified India CCTV/cloud pricing, IRDAI PAYD/PHYD telematics discount precedent, 4-pool Paytm incentive stacking, and DPDP Act 2023 non-biometric edge-blurring guardrails.
+
+## v2.0.1 — 2026-12-20
+- Rebranded reference engineering notes as **Paytm AI-Engine Readiness Benchmark** with zero external company/team/person references.
+
 ## v2.0.0 — 2026-12-20 (Hackathon Day Shortlisting Release)
 Upgrades the submitted Theme 4 product with a **Claim-First Zero-Rejection Moat**, **Multi-Tier AI Engine Harness**, and **verified Paytm / IRDAI / DPDP research**.
 

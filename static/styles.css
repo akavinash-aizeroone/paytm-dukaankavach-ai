@@ -7,9 +7,9 @@
   --text: #0f172a;
   --text-soft: #475569;
   --muted: #64748b;
-  --paytm-navy: #002e6e;
+  --paytm-navy: #002970;
   --paytm-cyan: #00baf2;
-  --paytm-cyan-soft: rgba(0, 186, 242, 0.1);
+  --paytm-cyan-soft: rgba(0, 186, 242, 0.12);
   --success: #047857;
   --success-soft: rgba(5, 150, 105, 0.1);
   --warn: #d97706;
@@ -83,6 +83,51 @@ button:disabled {
   display: flex;
   align-items: center;
   gap: 12px;
+}
+
+.brand-logo-wrap {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 10px;
+  border-radius: 9px;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+}
+
+.paytm-official-logo {
+  height: 20px;
+  width: auto;
+  display: block;
+}
+
+.brand-divider {
+  width: 1px;
+  height: 28px;
+  background: var(--border-strong);
+  flex-shrink: 0;
+}
+
+.phone-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.sb-logo-pill {
+  background: #ffffff;
+  border-radius: 5px;
+  padding: 3px 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sb-logo-img {
+  height: 11px;
+  width: auto;
+  display: block;
 }
 
 .brand-mark {

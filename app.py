@@ -37,7 +37,7 @@ STATIC_DIR = BASE_DIR / "static"
 app = FastAPI(
     title="Paytm DukaanKavach API",
     description="AI-first moment-of-need merchant insurance prototype for Paytm Build for India AI Hackathon",
-    version="2.0.0",
+    version="2.0.2",
 )
 
 app.add_middleware(

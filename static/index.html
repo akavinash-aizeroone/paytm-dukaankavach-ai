@@ -4,10 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Paytm DukaanKavach — Merchant Insurance Prototype</title>
-    <link
-      rel="icon"
-      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23002e6e'/><text x='50%25' y='56%25' dominant-baseline='middle' text-anchor='middle' fill='%2300baf2' font-family='sans-serif' font-weight='800' font-size='16'>DK</text></svg>"
-    />
+    <link rel="icon" type="image/svg+xml" href="/static/assets/brand/paytm_standalone.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -20,12 +17,13 @@
     <header class="topbar">
       <div class="topbar-inner">
         <div class="brand">
-          <div class="brand-mark" aria-hidden="true">
-            <span class="paytm-pay">Pay</span><span class="paytm-tm">tm</span>
+          <div class="brand-logo-wrap" aria-label="Paytm official logo">
+            <img src="/static/assets/brand/paytm_logo_official.svg" alt="Paytm" class="paytm-official-logo" />
           </div>
+          <div class="brand-divider" aria-hidden="true"></div>
           <div class="brand-copy">
             <h1>DukaanKavach</h1>
-            <p>Theme 4 · Merchant Business &amp; Moment-of-Need Insurance Sandbox</p>
+            <p>Theme 4 · Merchant Business &amp; Moment-of-Need Insurance</p>
           </div>
         </div>
 
@@ -60,7 +58,10 @@
           <div class="phone-frame">
             <div class="phone-notch">
               <span class="notch-pill"></span>
-              <span class="phone-time">Paytm for Business</span>
+              <span class="phone-time" style="display:inline-flex;align-items:center;gap:5px;">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#00baf2" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                Paytm for Business
+              </span>
               <span id="aiStatusDot" class="status-dot" title="Inference status">Checking…</span>
             </div>
 
@@ -89,9 +90,18 @@
             </div>
 
             <nav class="phone-tabs" role="tablist">
-              <button class="phone-tab active" data-ptab="moments">1. Moment Feed</button>
-              <button class="phone-tab" data-ptab="underwrite">2. Shop Quote</button>
-              <button class="phone-tab" data-ptab="claims">3. Claim Check</button>
+              <button class="phone-tab active" data-ptab="moments">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                Moment
+              </button>
+              <button class="phone-tab" data-ptab="underwrite">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                Quote
+              </button>
+              <button class="phone-tab" data-ptab="claims">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+                Claim
+              </button>
             </nav>
 
             <!-- TAB 1: MOMENT OF NEED FEED -->
@@ -203,7 +213,9 @@
               <div class="soundbox-device" id="soundboxDevice">
                 <div class="sb-top-ring"></div>
                 <div class="sb-face">
-                  <div class="sb-logo">Paytm</div>
+                  <div class="sb-logo-pill">
+                    <img src="/static/assets/brand/paytm_standalone.svg" alt="Paytm" class="sb-logo-img" />
+                  </div>
                   <div class="sb-speaker-grid"></div>
                   <div class="sb-wave" id="sbWave">
                     <span></span><span></span><span></span><span></span><span></span>
