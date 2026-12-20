@@ -1,41 +1,39 @@
-# Claim-First Strategy: Engineering 99.99% Valid-Claim Approval at Scale
+# Claim-First Strategy — Why Valid Claims Come First
 
-**Paytm DukaanKavach — Core Product Reframe (2026-12-20)**
+**Paytm DukaanKavach · Product Framing (`v2.2.0`)**
 
-## 1. The Real Problem (In the Merchant's Own Words)
-Indian kiranas, pharmacies, and electronics retailers do not just avoid insurance because of 40-field forms. Their #1 fear is:
+## 1. The Real Problem (In a Shopkeeper's Words)
+Small kirana, pharmacy, and mobile-shop owners do not just avoid insurance because of long forms. What really stops them is doubt:
 
 > *"Jab nuksaan hota hai, insurance company koi chhota sa clause nikaal kar claim reject kar deti hai."*  
-> (*"When loss actually happens, insurers reject the claim on buried exclusions, missing proof, underinsurance, or slow English paperwork."*)
+> (*"When something goes wrong, insurers point to a hidden rule, missing photo, or underinsurance clause and refuse to pay."*)
 
-## 2. The Product Inversion: "Sell-First" → "Claim-First, Approval-Engineered"
-Traditional insurers optimize **underwriting sales** and leave claim proof to chance.  
-**Paytm DukaanKavach designs the ENTIRE lifecycle backwards from ONE goal: getting every valid claim approved with near-zero preventable rejection.**
+## 2. Flipping the Product Around
+Most insurance flows optimize the sale and leave claim proof for later. DukaanKavach works backwards from what makes a legitimate claim get paid quickly and fairly.
 
-> **Honesty & IRDAI Boundary (Critical for Judges!):**  
-> Never claim *"100% approval of fraudulent or excluded claims."* That violates IRDAI norms and destroys actuarial viability.  
-> Our engineered target is **99.99% pass-through on valid, covered, evidence-complete claims** (eliminating *preventable* rejections — NOT fraud or uncovered perils).
+> **Honest boundary:** DukaanKavach does not pay fraudulent or excluded claims. The goal is cutting preventable rejections on valid, covered, complete claims (targeting 99.9%+ pass-through).
 
-## 3. The 7 Preventable Reasons Valid SME Claims Fail — Eliminated by Design
+## 3. Seven Common Denial Causes We Prevent
 
-| # | Why Insurers Reject Valid SME Claims | Lifecycle Stage | DukaanKavach Architectural Fix |
+| # | Why Claims Usually Fail | When We Fix It | What the Product Does |
 | :--- | :--- | :--- | :--- |
-| 1 | **Buried exclusions / cover mismatch** | Pre-Bind | **Plain-language Top-3 Exclusions Mirror** read on Soundbox in merchant's language *before* 1-tap bind |
-| 2 | **Average-Clause Underinsurance Haircut** | Policy Life | **Restock-Surge Auto-Top-Up** triggered when Paytm sees ≥2.5× supplier payout (keeps SI tracking real stock) |
-| 3 | **No Pre-Loss Proof of Stock / Shop State** | Underwriting | **Baseline Photo Vault (`SHA-256`)** timestamps onboarding photo as cryptographic pre-loss evidence |
-| 4 | **Preventable Hazard Ignored Until Loss** | Pre-Loss | **Vision AI Hazard Remediation** spots floor-level stock / exposed wiring / missing extinguisher *before* claim day |
-| 5 | **Missing, Blurry, or Wrong-Angle Claim Proof** | FNOL / Claim | **Zero-Rejection Pre-Flight Gate (`POST /api/claim-preflight`)** scores evidence completeness *before* insurer submission & tells the merchant the exact missing shot! |
-| 6 | **English Jargon / Wrong Peril Wording** | FNOL / Claim | **Vernacular Voice → TPA Fact Packet** converts local voice into clean factual phrasing aligned to filed policy wording |
-| 7 | **Unverified Event Timing / Delay Dispute** | Corroboration | **Auto-Attached Parametric Signals** (IMD rainfall + feeder outage window + Paytm zero-sale settlement drop) |
+| 1 | Surprise exclusions (₹5,000 excess, 7-day theft rule) | Before purchase | Reads the top 3 exclusions aloud on Soundbox in the merchant's language before they confirm. |
+| 2 | Underinsurance deduction after a big restock | While active | Notices 2.5x+ supplier payouts and offers a short-term cover top-up. |
+| 3 | No proof stock or hardware existed before loss | Onboarding | Saves a dated snapshot of the onboarding shop photo as baseline evidence. |
+| 4 | Preventable risks blamed on negligence | Before loss | Spots visible hazards (floor-level sacks, exposed wiring) and shares one quick fix tip. |
+| 5 | Blurry, dark, or missing damage photos | Before filing | Checks claim photos immediately and gives exact retake steps before sending to the insurer. |
+| 6 | English wording mismatching the event | Filing | Turns a local-language voice note into a clear, factual claim summary aligned with the policy. |
+| 7 | No proof of rain or outage timing at that pincode | Review | Attaches local weather and power-outage advisories automatically. |
 
-## 4. North-Star Metrics (What We Measure at Scale)
-1. **Valid-Claim Approval Rate (Eligible, Evidence-Complete):** Target **`≥ 99.9%`** (zero silent or paperwork-technical denials)
-2. **Preventable Rejection Rate (Missing Proof / Clause Surprise / Underinsurance):** Target **`< 0.1%`**
-3. **First-Pass Claim Completeness (Pre-Flight Gate Pass on 1st Try):** Target **`≥ 95%`**
-4. **Median Claim Triage Turnaround:** **`< 24 hours`** (micro-claims ≤ ₹25,000 corroborated auto-eligible; higher → video surveyor)
+## 4. Pilot Targets
+1. **Valid-claim pass-through (eligible, complete):** ≥ 99.9%
+2. **Preventable rejections:** < 0.1%
+3. **Complete claims on first submission:** ≥ 95%
+4. **Median claim triage time:** < 24 hours (instant track capped at ₹25,000; higher goes to video survey)
 
-## 5. 60-Second Winning Pitch Script (Lead With the Claim!)
-> *"Ask any Bellandur kirana owner why they don't buy shop insurance. It's not the ₹14 a day — it's **fear the claim will get rejected when floodwater hits**.  
-> So we built **Paytm DukaanKavach backwards from claim approval**.  
-> Every step exists to eliminate the 7 preventable reasons valid claims fail: onboarding shop photos become SHA-256 **pre-loss proof**; Vision AI flags hazards & speaks **the top 3 exclusions in Kannada before bind**; Paytm restock spikes prevent **underinsurance haircuts**; and our **Zero-Rejection Pre-Flight Gate** checks every photo, IMD weather alert, and wording gap **before** the claim ever reaches the insurer — blocking prompt injection and duplicate-photo fraud while ensuring legitimate merchants get **near-100% valid-claim pass-through**.  
-> Remove AI, and merchants fall right back into 40-field English forms, surprise exclusions, and rejected claims."*
+## 5. Natural 60-Second Spoken Pitch
+> "Ask any Bellandur kirana owner why they skip shop insurance. It usually isn't the ₹14 a day. It's the worry that when rainwater floods the shop, the insurer will find a clause to reject the claim.
+>
+> So we built Paytm DukaanKavach starting from claims backwards. One shop photo replaces the 40-field English form and stays saved as dated proof of stock. Before the owner taps to buy, Soundbox reads the top three exclusions out loud in Kannada, Hindi, Tamil, Telugu, Marathi, or English using a lightweight on-device voice. When Paytm sees an unusually large supplier payout, it suggests a short-term cover top-up so underinsurance doesn't cut a later payout. And if a loss happens, the app checks photo quality and missing details *before* the claim ever goes to the insurer, while plain business rules keep pricing, consent, duplicate-photo checks, and ₹25,000 instant-claim caps strictly predictable.
+>
+> It is priced at ₹9 to ₹29 only on active UPI trading days, distributed through PIBPL, and built to earn shopkeeper trust first."

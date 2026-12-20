@@ -1,9 +1,9 @@
-# Paytm DukaanKavach (v2.0.0) — Pitch Round Deck (7 Slides)
+# Paytm DukaanKavach — Pitch Deck (7 Slides)
 
-1. **Title & Thesis:** Paytm DukaanKavach — Claim-First Merchant Business & Moment-of-Need Insurance (Theme 4 · PIBPL License No. 700)
-2. **Problem & Root Rejection Fear:** Why merchants fear *rejected claims* (Clause F `>15%` underinsurance, Clause D `7-day` theft rule, missing pre-loss proof, blurry FNOL photos, English jargon) alongside 40-field forms & `₹4k+` lump sums
-3. **Why AI Is the Engine (Not a Wrapper):** Multi-tier routing (`Tier-0 <1ms $0` → `Tier-2 Vision AI`), read-only AI boundary, `SHA-256` tamper-evident audit, clarifying question & live `6/6` red-team proof
-4. **Claim-First Zero-Rejection Moat (`R1`–`R7`) & Live Demo:** Pre-loss baseline vault, Top-3 exclusions pre-bind, and **`POST /api/claim-preflight`** ensuring `99.9%+` valid-claim pass-through (honest scope: prototype vs production)
-5. **Market Sizing & Unit Economics:** **~1.64 Cr** active Paytm devices → `250k` policies (**~1.5%** penetration) × `₹364/mo` = **`₹109.2 Cr/yr GWP`**, `~₹17.5 Cr/yr` PIBPL revenue (~16%), Tier-0 keeps cost-to-serve tiny
-6. **Regulatory Route & Risk Controls:** PIBPL License No. 700, *Bharat Sookshma Udyam* (`₹5,000` excess, 15% waiver), **IRDAI Regulatory Sandbox 2025**, DPDP Act 2023 (`₹250 Cr` regime), GRO → Bima Bharosa → Ombudsman (`₹50L`)
-7. **45-Day Bengaluru Pilot:** 5,000 Soundbox merchants with explicit Prove/Kill gates (`≥8%` bind, `≥70%` D30, `≥99.9%` valid-claim SLO, `≥95%` first-pass completeness, `<24h` triage)
+1. **Cover:** Paytm DukaanKavach — Simple, claim-first shop insurance inside Paytm for Business (Theme 4 · PIBPL License No. 700)
+2. **Why Merchants Skip Insurance Today:** It is not just 40-field English forms or ₹4,000+ upfront bills. Most shopkeepers worry that when a flood, short-circuit, or theft hits, buried rules (excess, 7-day theft clause, underinsurance cuts) will sink the claim.
+3. **The Product Experience:** One shop photo gives a plain-language quote. Cover is ₹9–₹29 only on active UPI trading days. Soundbox reads the top 3 exclusions aloud in 6 regional languages using natural on-device voice before the merchant confirms.
+4. **Preventing Claim Surprises (Live Demo):** Save a dated onboarding photo, offer short-term cover top-ups after big supplier payouts, catch blurry or missing claim photos before filing, and attach local weather or power-cut context automatically.
+5. **Smart Product Boundaries:** AI handles messy photos, regional voice, and one quick follow-up question. Plain business rules handle pricing, consent, notification limits (max 2 per 30 days), fraud checks, and ₹25,000 instant-claim caps—keeping costs low and decisions fair.
+6. **Business Case & Regulatory Path:** ~1.64 Cr active Paytm devices → 1.5% capture (~250k policies) at ₹364/mo = **₹109.2 Cr annual premium** and **~₹17.5 Cr/yr** broking revenue (~16%). Distributed via PIBPL (License No. 700), *Bharat Sookshma Udyam*, IRDAI Sandbox 2025, DPDP Act 2023.
+7. **45-Day Pilot & Decision Gates:** 5,000 Soundbox merchants in Bengaluru, Mysuru, and Hubballi. Scale if ≥8% bind, ≥70% D30 retention, ≥99.9% valid-claim pass-through, ≥95% complete first submissions, and <24h triage. Stop if <3% bind or >45% churn.

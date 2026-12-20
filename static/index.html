@@ -107,7 +107,7 @@
             <!-- TAB 1: MOMENT OF NEED FEED -->
             <div id="ptab-moments" class="phone-panel active">
               <p class="panel-note">
-                Simulated merchant settlement &amp; weather signals. AI evaluates whether to surface a protection prompt or stay silent.
+                Simulated shop payouts and local weather alerts. The app decides whether to nudge the merchant or stay quiet.
               </p>
               <div id="eventsList" class="events-list"></div>
               <div id="momentError" class="alert-error hidden"></div>
@@ -123,7 +123,7 @@
                     <strong>DPDP Consent:</strong> Share this shop photo and daily turnover band for a single quote under PIBPL broking.
                   </span>
                 </label>
-                <span class="dpdp-hint">Uncheck to verify the HTTP 403 consent block</span>
+                <span class="dpdp-hint">Uncheck to see consent blocking in action</span>
               </div>
 
               <div class="upload-box">
@@ -193,7 +193,7 @@
               </div>
 
               <button type="button" id="runPreflightBtn" class="btn-secondary btn-full" style="margin-bottom:8px;">
-                Pre-Flight Claimability Check ($0 · Before TPA)
+                Check Claim Before Submitting
               </button>
 
               <button type="button" id="runClaimBtn" class="btn-primary btn-full">
@@ -244,8 +244,8 @@
           <div class="card telemetry-card">
             <div class="card-head-row">
               <div>
-                <h3 id="telemetryTitle">AI Risk, Asset &amp; Hazard Inspection</h3>
-                <span class="sub-caption">Live inference output and deterministic tariff breakdown</span>
+                <h3 id="telemetryTitle">Shop Risk &amp; Quote Summary</h3>
+                <span class="sub-caption">What the photo shows, plain-language exclusions, and pricing</span>
               </div>
               <span id="modelPill" class="chip mono">Ready · Vision AI</span>
             </div>
@@ -254,22 +254,22 @@
               <div class="check-row">
                 <span class="check-idx">1</span>
                 <div>
-                  <strong>Run Moment Trigger</strong>
-                  <span>Test whether a wholesale restock spike or IMD weather warning justifies prompting the merchant.</span>
+                  <strong>Test a Live Alert</strong>
+                  <span>Check whether a big supplier payout or rain alert justifies nudging the shopkeeper.</span>
                 </div>
               </div>
               <div class="check-row">
                 <span class="check-idx">2</span>
                 <div>
                   <strong>Analyze Shop Photo</strong>
-                  <span>Inspect visible stock, detect fire/water hazards, and issue a sandbox policy via active-day settlement deduction.</span>
+                  <span>Estimate stock value, flag visible risks, read top 3 exclusions aloud, and start daily cover.</span>
                 </div>
               </div>
               <div class="check-row">
                 <span class="check-idx">3</span>
                 <div>
-                  <strong>Verify Damage Claim</strong>
-                  <span>Check damage photos against Sum Insured and local weather logs to produce an insurer review summary.</span>
+                  <strong>Check &amp; File a Claim</strong>
+                  <span>Spot missing photo angles before filing, then attach weather logs for fast insurer review.</span>
                 </div>
               </div>
             </div>
@@ -280,10 +280,10 @@
           <div class="card compliance-card">
             <div class="card-head-row">
               <div>
-                <h3>Regulatory Route &amp; DPDP Audit</h3>
-                <span class="sub-caption">Prototype boundaries vs. licensed insurer integration</span>
+                <h3>Licensing, Privacy &amp; Safety</h3>
+                <span class="sub-caption">How this prototype maps to regulated insurance partners</span>
               </div>
-              <span class="chip success">Consent + PII Scrubbing Active</span>
+              <span class="chip success">Consent + Privacy Protected</span>
             </div>
             <dl class="kv-ledger">
               <div class="kv-row">
@@ -291,22 +291,22 @@
                 <dd>Paytm Insurance Broking Pvt. Ltd. (PIBPL · IRDAI License No. 700)</dd>
               </div>
               <div class="kv-row">
-                <dt>Underwriting Carriers</dt>
+                <dt>Underwriting Partners</dt>
                 <dd>Go Digit · ICICI Lombard · Bajaj Allianz (Bharat Sookshma Udyam base)</dd>
               </div>
               <div class="kv-row">
-                <dt>Collection Mechanism</dt>
-                <dd>Simulated daily UPI settlement micro-deduction (active trading days &gt; ₹500)</dd>
+                <dt>Payment Rail</dt>
+                <dd>Simulated daily UPI deduction on active trading days (&gt; ₹500 turnover)</dd>
               </div>
               <div class="kv-row">
-                <dt>DPDP PII Scrubbing</dt>
-                <dd id="dpdpAuditValue">Awaiting inference — phone, Aadhaar, PAN, and UPI VPA masked pre-LLM</dd>
+                <dt>Privacy Check</dt>
+                <dd id="dpdpAuditValue">Phone, Aadhaar, PAN, and UPI ID are hidden before any external AI call</dd>
               </div>
             </dl>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
-              <button type="button" id="runRedteamBtn" class="btn-secondary btn-sm">Run Red-Team Eval (6/6)</button>
-              <button type="button" id="showTaxonomyBtn" class="btn-secondary btn-sm">7 Rejection Killers</button>
-              <button type="button" id="showCounterfactualBtn" class="btn-ghost btn-sm">Without AI vs Engine</button>
+              <button type="button" id="runRedteamBtn" class="btn-secondary btn-sm">Run Safety Checks (6/6)</button>
+              <button type="button" id="showTaxonomyBtn" class="btn-secondary btn-sm">7 Common Denial Fixes</button>
+              <button type="button" id="showCounterfactualBtn" class="btn-ghost btn-sm">Manual vs. AI Flow</button>
             </div>
             <div id="guardProofBox" class="proof-banner hidden" style="margin-top:10px;"></div>
           </div>
@@ -316,88 +316,88 @@
       <!-- CASE STUDY & PILOT VIEW -->
       <section id="view-casestudy" class="casestudy-grid hidden">
         <div class="card span-2 hero-case">
-          <h2>Paytm DukaanKavach: Merchant Business &amp; Moment-of-Need Insurance</h2>
+          <h2>Paytm DukaanKavach: Simple Shop Insurance for Small Retailers</h2>
           <p class="lead">
-            Small Indian retailers carry ₹1L–₹10L+ of stock, Soundbox/POS hardware, and counter staff with minimal commercial cover. DukaanKavach replaces 40-field English forms and annual lump-sum premiums with multimodal shop underwriting, event-driven prompts, and consent-backed daily settlement micro-deductions (₹9–₹29 on active trading days).
+            Small Indian shops hold ₹1.5L–₹10L+ of stock, Soundbox hardware, and counter staff with almost no commercial cover. DukaanKavach replaces 40-field English forms and ₹4,000+ upfront bills with a quick shop photo, plain-language exclusions read aloud before purchase, and ₹9–₹29 deductions only on active UPI trading days.
           </p>
           <div class="kpi-strip">
             <div class="kpi-cell">
-              <span>Valid-Claim SLO (Claim-First Moat)</span>
-              <strong class="tnum">99.9%+ pass-through · &lt;0.1% preventable rejection (7 blockers killed)</strong>
+              <span>Built for Valid Claims</span>
+              <strong class="tnum">99.9%+ pass-through target · 7 common denial causes prevented</strong>
             </div>
             <div class="kpi-cell">
-              <span>Verified 12–24M Capture</span>
-              <strong class="tnum">250k policies (~1.5% of 1.64 Cr active devices) = ₹109.2 Cr GWP</strong>
+              <span>12–24 Month Estimate</span>
+              <strong class="tnum">250k policies (~1.5% of 1.64 Cr devices) = ₹109.2 Cr annual premium</strong>
             </div>
             <div class="kpi-cell">
-              <span>Multi-Tier AI Engine (Not Wrapper)</span>
-              <strong>Tier-0 rules (&lt;1ms, $0 LLM) · Read-only AI · SHA-256 audit · 6/6 red-team</strong>
+              <span>Smart AI Boundaries</span>
+              <strong>Rules handle routine steps &amp; pricing · Local neural voice in 6 languages</strong>
             </div>
           </div>
         </div>
 
         <div class="card">
-          <h3>Customer &amp; Behavioral Evidence</h3>
+          <h3>Why Shopkeepers Hold Back</h3>
           <ul class="clean-list">
-            <li><strong>Valuation friction:</strong> Kirana and pharmacy owners cannot itemize 400+ SKUs on English SME forms.</li>
-            <li><strong>Working-capital conflict:</strong> ₹3,500–₹6,000 upfront premiums compete directly with daily restock cash.</li>
-            <li><strong>Claims distrust:</strong> English paperwork and slow surveyor visits push merchants toward informal loans.</li>
+            <li><strong>Long English forms:</strong> Kirana and pharmacy owners cannot list 400+ items by SKU.</li>
+            <li><strong>Upfront cash hit:</strong> Paying ₹3,500–₹6,000 at once takes cash straight out of daily restocking.</li>
+            <li><strong>Fear of surprise rejections:</strong> Buried clauses, missing photos, and slow surveyors kill trust.</li>
           </ul>
         </div>
 
         <div class="card">
-          <h3>Why Paytm</h3>
+          <h3>Why Paytm Fits Naturally</h3>
           <ul class="clean-list">
-            <li><strong>Soundbox counter audio:</strong> Delivers vernacular nudges and claim updates without requiring English reading.</li>
-            <li><strong>Settlement deduction rail:</strong> Deducting ₹9–₹29 only on active trading days aligns cost with shop revenue.</li>
-            <li><strong>Lower distribution cost:</strong> Surfaced natively inside Paytm for Business where merchants reconcile daily settlements.</li>
+            <li><strong>Soundbox voice:</strong> Reads exclusions and updates in the owner's spoken language using on-device voice.</li>
+            <li><strong>Active-day deductions:</strong> ₹9–₹29 is deducted only on days the shop actually earns over ₹500 on UPI.</li>
+            <li><strong>Daily app habit:</strong> Appears inside Paytm for Business where owners already track settlements.</li>
           </ul>
         </div>
 
         <div class="card">
-          <h3>Regulatory Route &amp; Prototype Boundaries</h3>
+          <h3>Licensing &amp; Consumer Protection</h3>
           <ul class="clean-list">
-            <li><strong>Broker licence:</strong> Solicited via <strong>PIBPL (IRDAI Direct Broker, License No. 700)</strong>; Paytm carries zero underwriting risk.</li>
-            <li><strong>Base wordings &amp; Sandbox:</strong> <em>Bharat Sookshma Udyam Suraksha</em> (₹5,000 excess, Clause F 15% underinsurance waiver, Clause D 7-day theft rule) + GPA + <strong>IRDAI Regulatory Sandbox 2025</strong> for dynamic restock top-ups.</li>
-            <li><strong>DPDP &amp; Escalation:</strong> Unbundled consent (HTTP 403), PII masking, DPIA readiness (₹250 Cr penalty regime), clause-linked denials, and GRO → Bima Bharosa → Ombudsman (up to ₹50L).</li>
+            <li><strong>Licensed broker:</strong> Offered through <strong>PIBPL (IRDAI Direct Broker, License No. 700)</strong>, with zero underwriting risk on Paytm's balance sheet.</li>
+            <li><strong>Policy &amp; sandbox:</strong> Built on <em>Bharat Sookshma Udyam Suraksha</em> (₹5,000 excess, 15% underinsurance waiver, 7-day theft rule) plus <strong>IRDAI Sandbox 2025</strong> for peak-restock top-ups.</li>
+            <li><strong>Privacy &amp; disputes:</strong> Explicit opt-in consent under DPDP Act 2023, PII masking before external AI, written denial reasons, and GRO → Bima Bharosa → Ombudsman (up to ₹50L).</li>
           </ul>
         </div>
 
         <div class="card">
-          <h3>Illustrative Unit Economics (At ₹14/Active Day)</h3>
+          <h3>Illustrative Economics (At ₹14/Active Day)</h3>
           <ul class="clean-list">
-            <li><strong>Annualized GWP / merchant:</strong> ₹14 × 26 active days/mo × 12 = ₹4,368/year (₹364/month).</li>
-            <li><strong>PIBPL broking revenue (~16%):</strong> ~₹700/merchant/year (~₹17.5 Cr/year at 250k active policies).</li>
-            <li><strong>Loss-ratio control:</strong> Proactive hazard tips (e.g., elevate floor stock before rain alerts) plus IMD-corroborated micro-claims.</li>
+            <li><strong>Annual premium per shop:</strong> ₹14 × 26 active days/month × 12 = ₹4,368/year (₹364/month).</li>
+            <li><strong>Broking revenue (~16%):</strong> ~₹700 per merchant per year (~₹17.5 Cr/year at 250k policies).</li>
+            <li><strong>Lower serving cost:</strong> Routine triggers and pricing run on plain rules instead of paid AI calls.</li>
           </ul>
         </div>
 
         <div class="card span-2">
-          <h3>45-Day Pilot Plan &amp; Risk Controls</h3>
+          <h3>45-Day Pilot Plan &amp; Decision Gates</h3>
           <div class="pilot-table-wrap">
             <table class="pilot-table tnum">
               <thead>
                 <tr>
-                  <th>Dimension</th>
+                  <th>Area</th>
                   <th>Pilot Design (Days 1–45)</th>
-                  <th>Prove / Kill Threshold</th>
+                  <th>Scale / Stop Criteria</th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
                   <td><strong>Cohort</strong></td>
-                  <td>5,000 active Soundbox merchants in Bengaluru (flood zones) &amp; Mysuru/Hubballi</td>
-                  <td>Trigger only on ≥ 2.5x restock payout or IMD weather/grid alert</td>
+                  <td>5,000 active Soundbox merchants in Bengaluru (flood-prone areas), Mysuru, and Hubballi</td>
+                  <td>Prompt only on 2.5x+ supplier payouts or local weather/power alerts</td>
                 </tr>
                 <tr>
-                  <td><strong>Decision Metric</strong></td>
-                  <td>Quote-to-Bind, D30 retention, Valid-Claim SLO, and First-Pass Pre-Flight completeness</td>
-                  <td><strong>Prove:</strong> ≥ 8% bind, ≥ 70% D30, ≥ 99.9% valid-claim pass-through, ≥ 95% first-pass · <strong>Kill:</strong> &lt; 3% bind or &gt; 45% churn</td>
+                  <td><strong>Targets</strong></td>
+                  <td>Quote-to-bind, Day-30 retention, valid-claim pass-through, and first-time claim completeness</td>
+                  <td><strong>Scale:</strong> ≥ 8% bind, ≥ 70% D30, ≥ 99.9% valid claims, ≥ 95% complete · <strong>Stop:</strong> &lt; 3% bind or &gt; 45% churn</td>
                 </tr>
                 <tr>
-                  <td><strong>Controls</strong></td>
-                  <td>Anti-injection, SHA-256 replay &amp; decision hash, payout clamp, alert-fatigue cap</td>
-                  <td>BLOCKED_POLICY_GUARD, ₹25k fast-track cap + video survey above cap, max 2 nudges/30d, live 6/6 red-team</td>
+                  <td><strong>Guardrails</strong></td>
+                  <td>Consent gate, duplicate-photo checks, ₹25k fast-track cap, and max 2 nudges per 30 days</td>
+                  <td>Human video review above ₹25k, written clause-linked reasons, 6/6 safety checks passing</td>
                 </tr>
               </tbody>
             </table>
@@ -406,6 +406,6 @@
       </section>
     </main>
 
-    <script src="/static/app.js?v=2.2.1"></script>
+    <script src="/static/app.js?v=2.2.2"></script>
   </body>
 </html>

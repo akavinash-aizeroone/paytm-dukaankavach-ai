@@ -475,8 +475,8 @@ function renderUnderwriteTelemetry(data) {
     <div class="proof-banner">
       <strong>"Remove AI" Test Proof:</strong> ${a.remove_ai_test_proof}
       ${data.clarifying_question?.triggered ? `<br/><strong>Clarifying Question (hidden risk):</strong> ${data.clarifying_question.question}` : ""}
-      ${data.claim_first_readiness ? `<br/><strong>Claim-First Readiness:</strong> ${data.claim_first_readiness.claim_readiness_score_0_to_100}/100 · SI/Stock ${data.claim_first_readiness.average_clause_protection.si_to_stock_ratio}x (${data.claim_first_readiness.average_clause_protection.status}) · Baseline SHA-256 vaulted` : ""}
-      ${data.integrity_audit ? `<br/><span class="mono" style="font-size:11px;">Decision SHA-256: ${data.integrity_audit.decision_hash.slice(0, 20)}…</span>` : ""}
+      ${data.claim_first_readiness ? `<br/><strong>Claim Readiness:</strong> ${data.claim_first_readiness.claim_readiness_score_0_to_100}/100 · Cover/Stock ${data.claim_first_readiness.average_clause_protection.si_to_stock_ratio}x (${data.claim_first_readiness.average_clause_protection.status}) · Baseline photo saved` : ""}
+      ${data.integrity_audit ? `<br/><span class="mono" style="font-size:11px;">Audit ref: ${data.integrity_audit.decision_hash.slice(0, 12)}…</span>` : ""}
     </div>
     ${
       data.claim_first_readiness?.plain_language_exclusions_top3
@@ -543,8 +543,8 @@ function renderClaimTelemetry(data) {
     <div class="proof-banner">
       <strong>TPA Packet Summary:</strong> ${c.tpa_summary}
       ${data.guardrail_audit?.corroboration ? `<br/><strong>Corroboration Score:</strong> ${data.guardrail_audit.corroboration.corroboration_score_0_to_100}/100 · Window: ${data.guardrail_audit.corroboration.temporal_context.window} · AI access: ${data.guardrail_audit.corroboration.ai_write_access}` : ""}
-      ${data.claim_preflight ? `<br/><strong>Pre-Flight Claimability:</strong> ${data.claim_preflight.claimability_score_0_to_100}/100 (${data.claim_preflight.preflight_status})` : ""}
-      ${data.integrity_audit ? `<br/><span class="mono" style="font-size:11px;">Decision SHA-256: ${data.integrity_audit.decision_hash.slice(0, 20)}…</span>` : ""}
+      ${data.claim_preflight ? `<br/><strong>Pre-Submit Check:</strong> ${data.claim_preflight.claimability_score_0_to_100}/100 (${data.claim_preflight.preflight_status})` : ""}
+      ${data.integrity_audit ? `<br/><span class="mono" style="font-size:11px;">Audit ref: ${data.integrity_audit.decision_hash.slice(0, 12)}…</span>` : ""}
     </div>
   `;
 
@@ -889,14 +889,14 @@ async function runClaimPreflight() {
           ? data.rejection_risk_blockers.map((b) => `<div style="font-size:12px;margin-top:4px;color:var(--danger);"><strong>Fix:</strong> ${b.exact_fix_step}</div>`).join("")
           : `<div style="font-size:12px;margin-top:4px;color:var(--success);">All 7 preventable rejection checks clear ($0 LLM cost).</div>`
       }
-      <div class="mono" style="font-size:11px;margin-top:6px;color:var(--muted);">Bundle SHA-256: ${data.tpa_ready_evidence_bundle_hash.slice(0, 20)}…</div>
+      <div class="mono" style="font-size:11px;margin-top:6px;color:var(--muted);">Evidence ref: ${data.tpa_ready_evidence_bundle_hash.slice(0, 12)}…</div>
     `;
   } catch (err) {
     errBox.textContent = err.message;
     errBox.classList.remove("hidden");
   } finally {
     btn.disabled = false;
-    btn.textContent = "Pre-Flight Claimability Check ($0 · Before TPA)";
+    btn.textContent = "Check Claim Before Submitting";
   }
 }
 
@@ -907,7 +907,7 @@ async function runGuardProofPanel(mode) {
   try {
     if (mode === "redteam") {
       const data = await (await fetch("/api/eval-redteam")).json();
-      box.innerHTML = `<strong>Red-Team Eval: ${data.passed}/${data.total} PASSED (${data.elapsed_ms}ms)</strong><br/>` +
+      box.innerHTML = `<strong>Safety Checks: ${data.passed}/${data.total} PASSED (${data.elapsed_ms}ms)</strong><br/>` +
         data.results.map((r) => `${r.passed ? "PASS" : "FAIL"} · <span class="mono">${r.test}</span>: ${r.evidence}`).join("<br/>");
     } else if (mode === "taxonomy") {
       const data = await (await fetch("/api/rejection-taxonomy")).json();

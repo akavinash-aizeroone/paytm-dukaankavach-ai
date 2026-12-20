@@ -1,38 +1,48 @@
-# Paytm DukaanKavach (v2.0.0) — Claim-First AI Merchant Insurance
+# Paytm DukaanKavach — Simple, Claim-First Shop Insurance
 
-**Paytm Build for India AI Hackathon (Bengaluru) · Theme 4: *Insurance: from afterthought to default***
+**Paytm Build for India AI Hackathon (Bengaluru) · Theme 4: Insurance, from afterthought to default**
 
-Paytm DukaanKavach embeds shop, stock, Soundbox/POS, and staff personal accident protection inside Paytm for Business—**engineered backwards from claim approval** to target **99.9%+ valid-claim pass-through** (`<0.1%` preventable rejection, while strictly blocking fraud, replays, and excluded perils under IRDAI). Priced at **₹9–₹29/day on active UPI trading days only** via **PIBPL (IRDAI Direct Broker, License No. 700)**.
+Most small Indian shopkeepers avoid commercial insurance because of three practical fears: surprise claim rejections, long English forms, and large annual bills. **Paytm DukaanKavach** embeds shop, stock, Soundbox/POS, and staff accident cover inside Paytm for Business at **₹9–₹29 per active UPI trading day**, distributed through **Paytm Insurance Broking Pvt. Ltd. (PIBPL, IRDAI Direct Broker, License No. 700)**.
 
-## Repository Contents
+## How the Product Works
+- **One photo to quote:** Upload a shop photo instead of filling a 40-field SKU inventory sheet.
+- **Plain-language exclusions before purchase:** Soundbox reads the top 3 exclusions aloud in Kannada, Hindi, Tamil, Telugu, Marathi, or English before the merchant confirms.
+- **Peak-stock protection:** Flags unusually large supplier payouts (2.5x+) and suggests a short-term cover top-up to avoid underinsurance cuts.
+- **Pre-submit claim check:** Reviews damage photo clarity, completeness, and duplicates *before* sending anything to the insurer, with exact retake steps when needed.
+- **Local on-device Soundbox voice (`v2.2.0`):** Uses lightweight open-weight speech models (**Kokoro-82M** for English/Hindi and **Piper ONNX** for Kannada, Tamil, Telugu, Marathi — ~490 MB total, no cloud voice bill) with Play / Pause / Resume controls.
+- **Clear AI boundaries:** Simple business rules handle consent, pricing math, notification caps (max 2 nudges/30 days), fraud checks, and ₹25,000 instant-claim limits. AI is used only for messy photos, regional language, and natural speech.
 
-| Asset | Purpose | Location |
-| :--- | :--- | :--- |
-| **FastAPI Server (`v2.0.0`)** | DPDP `403` consent gate, baseline photo vault, replay ledger, REST API | [`app.py`](app.py) |
-| **Claim-First Zero-Rejection Engine** | Eliminates 7 preventable rejection causes (`R1`–`R7`), Pre-Flight Gate (`$0` LLM), pre-loss readiness & top-3 exclusions | [`claimability_engine.py`](claimability_engine.py) |
-| **Multi-Tier AI Engine Harness** | Tier-0 rules (`<1ms`, `$0` LLM), prompt-injection guard, `SHA-256` replay & `decision_hash`, ₹25k payout clamp, red-team `6/6` eval | [`engine_guards.py`](engine_guards.py) |
-| **Multimodal AI Engine** | Vision underwriting, vernacular claim triage, Soundbox translation (`kn`, `hi`, `ta`, `te`, `mr`, `en`), optional STT/TTS | [`ai_engine.py`](ai_engine.py) |
-| **Merchant & Judge Console UI** | Paytm for Business mobile flow + Soundbox playback + AI Engine & Audit Inspector + Case Study & Pilot tab | [`static/`](static/) |
-| **Case Study, Architecture & Deck** | v2.0.0 synced docs + regenerated PDFs | [`docs/`](docs/), [`submission/`](submission/) |
-| **Hackathon-Day Research & Playbook** | Live judging criteria, Claim-First 60s pitch script, Jury Q&A, Paytm AI-Engine Readiness Benchmark notes, 20-Expert Council Dossier | [`docs/research/`](docs/research/) |
-| **Release Notes** | v1.0.0 → v2.0.0 changelog | [`CHANGELOG.md`](CHANGELOG.md) |
-| **Automated Tests** | 13 passing tests covering DPDP, PII, Tier-0, anti-injection, replay, pre-flight, red-team `6/6` | [`tests/test_app.py`](tests/test_app.py) |
+## Repository Map
 
-## Scope Note: Live Prototype vs. Production Integration
-- **Runs live in this repo today:** Multi-tier routing (Tier-0 `<1ms` `$0` rules + Tier-2 Vision/LLM), DPDP `403` consent gate & PII masking, Claim-First Pre-Flight Gate (`POST /api/claim-preflight`), prompt-injection shield, `SHA-256` baseline/replay/decision hashes, deterministic IRDAI tariff sizing (`Bharat Sookshma Udyam` rules), 6-language Soundbox localization, and `6/6` red-team eval suite.
-- **Simulated for hackathon sandbox:** Preset merchant UPI restock events, IMD weather/grid advisories, active-day settlement deduction ledger (`PIBPL-DK-*`), and carrier bind APIs (production connects live Paytm settlement rails + Go Digit / ICICI Lombard / Bajaj Allianz APIs via PIBPL).
+| Path | What It Contains |
+| :--- | :--- |
+| [`app.py`](app.py) | FastAPI server (`v2.2.0`), consent gate, baseline photo vault, and API routes |
+| [`local_voice.py`](local_voice.py) | Local neural TTS (Kokoro-82M + Piper Indic ONNX) with script detection and ₹ normalization |
+| [`download_local_models.py`](download_local_models.py) | Resumable downloader for the ~486 MB local voice pack into `models/tts/` |
+| [`claimability_engine.py`](claimability_engine.py) | Seven common rejection causes, pre-loss readiness checks, and pre-submit claim review |
+| [`engine_guards.py`](engine_guards.py) | Deterministic rule routing, prompt-injection & duplicate-photo checks, ₹25k cap, audit hashes, and 6-case safety eval |
+| [`ai_engine.py`](ai_engine.py) | PII masking, Mistral ↔ Gemini failover, tariff math, translation, and TTS/STT routing |
+| [`static/`](static/) | Interactive mobile flow, Soundbox Play/Pause console, inspection details, and Case Study tab |
+| [`docs/`](docs/), [`submission/`](submission/) | Case study, system architecture, pitch deck, one-page pitch, and PDFs |
+| [`docs/research/`](docs/research/) | Event notes, judging criteria, Q&A prep, and background research |
+| [`tests/test_app.py`](tests/test_app.py) | 16 automated tests covering consent, PII masking, rules, safety guards, local TTS, and live AI |
+| [`CHANGELOG.md`](CHANGELOG.md) | Release notes from `v1.0.0` to `v2.2.0` |
 
-## Quick Run & Tests
+## Prototype Scope vs. Production
+- **Works live today:** Shop photo underwriting, pre-submit claim check, rule-first triggers, local 6-language Soundbox voice with Play/Pause/Resume, consent blocking, PII masking, duplicate-photo and prompt-injection guards, and 6-case safety eval.
+- **Simulated for the hackathon:** Preset UPI settlement events, local weather/outage feeds, daily deduction ledger, and insurer bind APIs. Production connects live Paytm settlement rails and partner insurer APIs (e.g., Go Digit, ICICI Lombard, Bajaj Allianz) under PIBPL.
+
+## Quick Start
 
 ```bash
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
-cp .env.example .env   # Optional: add MISTRAL_API_KEY for live Vision AI & TTS
+.venv/bin/python download_local_models.py   # optional ~486 MB local voice pack
+cp .env.example .env                        # optional: add MISTRAL_API_KEY / GEMINI_API_KEY
 .venv/bin/python app.py
 ```
 
-Deterministic Tier-0 triggers, DPDP `403` gate, Pre-Flight Claimability Gate, Red-Team `6/6` eval, and Counterfactual proof all work live **even without an API key**.
-
+Run tests:
 ```bash
-.venv/bin/pytest -v   # 13 passed
+.venv/bin/pytest -v   # 16 passed
 ```
